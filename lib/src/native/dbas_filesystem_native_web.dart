@@ -28,17 +28,19 @@ class _WorkerHandle {
 
   Future<dynamic> send(String method, [Map<String, dynamic>? args]) {
     if (_crashed) {
-      return Future.error(DbasFileSystemException(
-        'Worker has crashed. Call dispose() and re-initialize.',
-      ));
+      return Future.error(
+        DbasFileSystemException(
+          'Worker has crashed. Call dispose() and re-initialize.',
+        ),
+      );
     }
     final id = _nextRequestId++;
     final completer = Completer<dynamic>();
     _pendingRequests[id] = completer;
     final safeArgs = args != null ? _sanitizeArgs(args) : <String, dynamic>{};
-    worker.postMessage(<String, dynamic>{
-      'id': id, 'method': method, 'args': safeArgs,
-    }.jsify());
+    worker.postMessage(
+      <String, dynamic>{'id': id, 'method': method, 'args': safeArgs}.jsify(),
+    );
     return completer.future;
   }
 
@@ -75,7 +77,9 @@ class _WorkerHandle {
     if (data.containsKey('error') && data['error'] != null) {
       final err = data['error'];
       completer.completeError(
-        err is Map ? _mapWorkerError(err) : DbasFileSystemException(err.toString()),
+        err is Map
+            ? _mapWorkerError(err)
+            : DbasFileSystemException(err.toString()),
       );
     } else {
       completer.complete(data['result']);
@@ -121,7 +125,10 @@ class _WorkerHandle {
         return PermissionDeniedException(path);
       default:
         final msg = err['message']?.toString() ?? code;
-        return DbasFileSystemException(msg, path: path.isNotEmpty ? path : null);
+        return DbasFileSystemException(
+          msg,
+          path: path.isNotEmpty ? path : null,
+        );
     }
   }
 }
@@ -137,9 +144,17 @@ class _WorkerSlot {
   bool _disposed = false;
   bool _restarting = false;
 
-  _WorkerSlot({required this.workerUrl, this.maxRetries = 5}); // ignore: unused_element_parameter — maxRetries is configurable but uses a sensible default
+  _WorkerSlot({
+    required this.workerUrl,
+    // ignore: unused_element_parameter — maxRetries is configurable but uses a sensible default
+    this.maxRetries = 5,
+  });
 
-  bool get isAvailable => currentHandle != null && !currentHandle!._crashed && !_gaveUp && !_disposed;
+  bool get isAvailable =>
+      currentHandle != null &&
+      !currentHandle!._crashed &&
+      !_gaveUp &&
+      !_disposed;
   int get pendingCount => currentHandle?.pendingCount ?? 0;
 
   /// Computes delay for a given attempt number.
@@ -174,7 +189,10 @@ class _WorkerSlot {
     }
     final delay = _delayFor(_attemptCount);
     if (delay > Duration.zero) await Future.delayed(delay);
-    if (_disposed) { _restarting = false; return; }
+    if (_disposed) {
+      _restarting = false;
+      return;
+    }
 
     final worker = web.Worker(workerUrl.toJS);
     final handle = _WorkerHandle(worker, onCrash: _onCrash);
@@ -219,13 +237,16 @@ Uint8List _extractBytes(dynamic result) {
       );
     }
   }
-  throw DbasFileSystemException('Unexpected response from worker: missing bytes');
+  throw DbasFileSystemException(
+    'Unexpected response from worker: missing bytes',
+  );
 }
 
 // ── Web platform implementation ─────────────────────────────────────────
 
 class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
-  static const String _workerUrl = 'assets/packages/dbas_filesystem/web/libs/dbas_filesystem_worker.js';
+  static const String _workerUrl =
+      'assets/packages/dbas_filesystem/web/libs/dbas_filesystem_worker.js';
 
   final List<_WorkerSlot> _slots = [];
   bool _initialized = false;
@@ -245,11 +266,17 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
     final available = _slots.where((s) => s.isAvailable).toList();
     if (available.isEmpty) {
       if (_slots.every((s) => s._gaveUp)) {
-        throw DbasFileSystemException('All workers have permanently failed. Re-initialize required.');
+        throw DbasFileSystemException(
+          'All workers have permanently failed. Re-initialize required.',
+        );
       }
-      throw DbasFileSystemException('No workers available (all restarting). Try again shortly.');
+      throw DbasFileSystemException(
+        'No workers available (all restarting). Try again shortly.',
+      );
     }
-    final slot = available.reduce((a, b) => a.pendingCount <= b.pendingCount ? a : b);
+    final slot = available.reduce(
+      (a, b) => a.pendingCount <= b.pendingCount ? a : b,
+    );
     return slot.currentHandle!;
   }
 
@@ -272,7 +299,8 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
       }
       final results = await Future.wait(initFutures);
       if (results.isNotEmpty && results.first is Map) {
-        _isPersistentStorage = (results.first as Map)['persistentStorage'] == true;
+        _isPersistentStorage =
+            (results.first as Map)['persistentStorage'] == true;
       }
       _initialized = true;
     } catch (e) {
@@ -281,7 +309,9 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
       }
       _slots.clear();
       _initialized = false;
-      throw DbasFileSystemException('Failed to initialize DbasFileSystemNativeWeb: $e');
+      throw DbasFileSystemException(
+        'Failed to initialize DbasFileSystemNativeWeb: $e',
+      );
     }
   }
 
@@ -298,22 +328,43 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   // ── Single file operations ────────────────────────────────────────────
 
   @override
-  Future<void> writeFile(String path, Uint8List bytes, {bool overwrite = false}) async {
-    await _send('writeFile', {'path': path, 'bytes': bytes, 'overwrite': overwrite});
+  Future<void> writeFile(
+    String path,
+    Uint8List bytes, {
+    bool overwrite = false,
+  }) async {
+    await _send('writeFile', {
+      'path': path,
+      'bytes': bytes,
+      'overwrite': overwrite,
+    });
   }
 
   @override
-  Future<void> writeFileStream(String path, Stream<List<int>> stream, {bool overwrite = false}) async {
+  Future<void> writeFileStream(
+    String path,
+    Stream<List<int>> stream, {
+    bool overwrite = false,
+  }) async {
     final worker = _pickWorker(); // pin for entire stream
     final streamId = _nextStreamId++;
-    await worker.send('beginStreamWrite', {'path': path, 'streamId': streamId, 'overwrite': overwrite});
+    await worker.send('beginStreamWrite', {
+      'path': path,
+      'streamId': streamId,
+      'overwrite': overwrite,
+    });
     try {
       await for (final chunk in stream) {
-        await worker.send('streamWriteChunk', {'streamId': streamId, 'bytes': chunk});
+        await worker.send('streamWriteChunk', {
+          'streamId': streamId,
+          'bytes': chunk,
+        });
       }
       await worker.send('endStreamWrite', {'streamId': streamId});
     } catch (e) {
-      try { await worker.send('abortStreamWrite', {'streamId': streamId}); } catch (_) {}
+      try {
+        await worker.send('abortStreamWrite', {'streamId': streamId});
+      } catch (_) {}
       rethrow;
     }
   }
@@ -327,14 +378,22 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   Future<void> appendFileStream(String path, Stream<List<int>> stream) async {
     final worker = _pickWorker(); // pin for entire stream
     final streamId = _nextStreamId++;
-    await worker.send('beginStreamAppend', {'path': path, 'streamId': streamId});
+    await worker.send('beginStreamAppend', {
+      'path': path,
+      'streamId': streamId,
+    });
     try {
       await for (final chunk in stream) {
-        await worker.send('streamWriteChunk', {'streamId': streamId, 'bytes': chunk});
+        await worker.send('streamWriteChunk', {
+          'streamId': streamId,
+          'bytes': chunk,
+        });
       }
       await worker.send('endStreamWrite', {'streamId': streamId});
     } catch (e) {
-      try { await worker.send('abortStreamWrite', {'streamId': streamId}); } catch (_) {}
+      try {
+        await worker.send('abortStreamWrite', {'streamId': streamId});
+      } catch (_) {}
       rethrow;
     }
   }
@@ -353,7 +412,9 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
     final worker = _pickWorker(); // pin for entire stream
 
     controller = StreamController<Uint8List>(
-      onPause: () { pauseCompleter = Completer<void>(); },
+      onPause: () {
+        pauseCompleter = Completer<void>();
+      },
       onResume: () {
         pauseCompleter?.complete();
         pauseCompleter = null;
@@ -377,7 +438,10 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
             });
             if (cancelled) break;
             if (result is! Map || result['totalSize'] is! num) {
-              throw DbasFileSystemException('Unexpected response from worker for readFileChunk', path: path);
+              throw DbasFileSystemException(
+                'Unexpected response from worker for readFileChunk',
+                path: path,
+              );
             }
             final bytes = _extractBytes(result);
             if (bytes.isEmpty || cancelled) break;
@@ -407,33 +471,69 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> copyFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
-    await _send('copyFile', {'sourcePath': sourcePath, 'destPath': destPath, 'overwrite': overwrite});
+  Future<void> copyFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
+    await _send('copyFile', {
+      'sourcePath': sourcePath,
+      'destPath': destPath,
+      'overwrite': overwrite,
+    });
     // Web copy is a single worker message — report completion.
-    onProgress?.call(OperationProgress(
-      current: CurrentEntryProgress(
-        entry: FileSystemEntry(path: destPath, type: FileSystemEntityType.file),
-        progress: 1.0,
+    onProgress?.call(
+      OperationProgress(
+        current: CurrentEntryProgress(
+          entry: FileSystemEntry(
+            path: destPath,
+            type: FileSystemEntityType.file,
+          ),
+          progress: 1.0,
+        ),
+        overall: 1.0,
       ),
-      overall: 1.0,
-    ));
+    );
   }
 
   @override
-  Future<void> moveFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
-    await _send('moveFile', {'sourcePath': sourcePath, 'destPath': destPath, 'overwrite': overwrite});
-    onProgress?.call(OperationProgress(
-      current: CurrentEntryProgress(
-        entry: FileSystemEntry(path: destPath, type: FileSystemEntityType.file),
-        progress: 1.0,
+  Future<void> moveFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
+    await _send('moveFile', {
+      'sourcePath': sourcePath,
+      'destPath': destPath,
+      'overwrite': overwrite,
+    });
+    onProgress?.call(
+      OperationProgress(
+        current: CurrentEntryProgress(
+          entry: FileSystemEntry(
+            path: destPath,
+            type: FileSystemEntityType.file,
+          ),
+          progress: 1.0,
+        ),
+        overall: 1.0,
       ),
-      overall: 1.0,
-    ));
+    );
   }
 
   @override
-  Future<void> renameFile(String oldPath, String newPath, {bool overwrite = false}) async {
-    await _send('renameFile', {'oldPath': oldPath, 'newPath': newPath, 'overwrite': overwrite});
+  Future<void> renameFile(
+    String oldPath,
+    String newPath, {
+    bool overwrite = false,
+  }) async {
+    await _send('renameFile', {
+      'oldPath': oldPath,
+      'newPath': newPath,
+      'overwrite': overwrite,
+    });
   }
 
   // ── File metadata ─────────────────────────────────────────────────────
@@ -442,7 +542,10 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   Future<int> getFileSize(String path) async {
     final result = await _send('getFileSize', {'path': path});
     if (result is num) return result.toInt();
-    throw DbasFileSystemException('Unexpected response from worker for getFileSize', path: path);
+    throw DbasFileSystemException(
+      'Unexpected response from worker for getFileSize',
+      path: path,
+    );
   }
 
   @override
@@ -451,7 +554,10 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
     if (result is num) {
       return DateTime.fromMillisecondsSinceEpoch(result.toInt(), isUtc: true);
     }
-    throw DbasFileSystemException('Unexpected response from worker for getLastModified', path: path);
+    throw DbasFileSystemException(
+      'Unexpected response from worker for getLastModified',
+      path: path,
+    );
   }
 
   // ── Directory operations ──────────────────────────────────────────────
@@ -468,18 +574,34 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<List<FileSystemEntry>> listDirectory(String path, {bool recursive = false}) async {
-    final result = await _send('listDirectory', {'path': path, 'recursive': recursive});
+  Future<List<FileSystemEntry>> listDirectory(
+    String path, {
+    bool recursive = false,
+  }) async {
+    final result = await _send('listDirectory', {
+      'path': path,
+      'recursive': recursive,
+    });
     if (result is List) {
       return result.map((e) {
-        if (e is! Map) throw DbasFileSystemException('Unexpected entry format from worker for listDirectory', path: path);
+        if (e is! Map) {
+          throw DbasFileSystemException(
+            'Unexpected entry format from worker for listDirectory',
+            path: path,
+          );
+        }
         final entryPath = e['path']?.toString() ?? '';
         final kind = e['type']?.toString() ?? '';
-        final type = kind == 'directory' ? FileSystemEntityType.directory : FileSystemEntityType.file;
+        final type = kind == 'directory'
+            ? FileSystemEntityType.directory
+            : FileSystemEntityType.file;
         return FileSystemEntry(path: entryPath, type: type);
       }).toList();
     }
-    throw DbasFileSystemException('Unexpected response from worker for listDirectory', path: path);
+    throw DbasFileSystemException(
+      'Unexpected response from worker for listDirectory',
+      path: path,
+    );
   }
 
   @override
@@ -493,26 +615,52 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> copyDirectory(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
-    await _send('copyDirectory', {'sourcePath': sourcePath, 'destPath': destPath, 'overwrite': overwrite});
-    onProgress?.call(OperationProgress(
-      current: CurrentEntryProgress(
-        entry: FileSystemEntry(path: destPath, type: FileSystemEntityType.directory),
-        progress: 1.0,
+  Future<void> copyDirectory(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
+    await _send('copyDirectory', {
+      'sourcePath': sourcePath,
+      'destPath': destPath,
+      'overwrite': overwrite,
+    });
+    onProgress?.call(
+      OperationProgress(
+        current: CurrentEntryProgress(
+          entry: FileSystemEntry(
+            path: destPath,
+            type: FileSystemEntityType.directory,
+          ),
+          progress: 1.0,
+        ),
+        overall: 1.0,
       ),
-      overall: 1.0,
-    ));
+    );
   }
 
   @override
-  Future<void> moveDirectory(String sourcePath, String destPath, {ProgressCallback? onProgress}) async {
-    await _send('moveDirectory', {'sourcePath': sourcePath, 'destPath': destPath});
-    onProgress?.call(OperationProgress(
-      current: CurrentEntryProgress(
-        entry: FileSystemEntry(path: destPath, type: FileSystemEntityType.directory),
-        progress: 1.0,
+  Future<void> moveDirectory(
+    String sourcePath,
+    String destPath, {
+    ProgressCallback? onProgress,
+  }) async {
+    await _send('moveDirectory', {
+      'sourcePath': sourcePath,
+      'destPath': destPath,
+    });
+    onProgress?.call(
+      OperationProgress(
+        current: CurrentEntryProgress(
+          entry: FileSystemEntry(
+            path: destPath,
+            type: FileSystemEntityType.directory,
+          ),
+          progress: 1.0,
+        ),
+        overall: 1.0,
       ),
-      overall: 1.0,
-    ));
+    );
   }
 }

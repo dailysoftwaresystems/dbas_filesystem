@@ -43,7 +43,11 @@ final class DbasFileSystemPlatform {
   }
 
   /// Two-file operations: shared locks on both parents + exclusive on both files.
-  Future<T> _twoFileLock<T>(String pathA, String pathB, Future<T> Function() action) {
+  Future<T> _twoFileLock<T>(
+    String pathA,
+    String pathB,
+    Future<T> Function() action,
+  ) {
     final parentA = PathLock.parentOf(pathA);
     final parentB = PathLock.parentOf(pathB);
     return _lock.withLocks(
@@ -55,14 +59,28 @@ final class DbasFileSystemPlatform {
 
   // ── Single file operations ────────────────────────────────────────────
 
-  Future<void> writeFile(String path, Uint8List bytes, {bool overwrite = false}) {
+  Future<void> writeFile(
+    String path,
+    Uint8List bytes, {
+    bool overwrite = false,
+  }) {
     DbasPathValidator.validate(path);
-    return _fileLock(path, () => _delegate.writeFile(path, bytes, overwrite: overwrite));
+    return _fileLock(
+      path,
+      () => _delegate.writeFile(path, bytes, overwrite: overwrite),
+    );
   }
 
-  Future<void> writeFileStream(String path, Stream<List<int>> stream, {bool overwrite = false}) {
+  Future<void> writeFileStream(
+    String path,
+    Stream<List<int>> stream, {
+    bool overwrite = false,
+  }) {
     DbasPathValidator.validate(path);
-    return _fileLock(path, () => _delegate.writeFileStream(path, stream, overwrite: overwrite));
+    return _fileLock(
+      path,
+      () => _delegate.writeFileStream(path, stream, overwrite: overwrite),
+    );
   }
 
   Future<void> appendFile(String path, Uint8List bytes) {
@@ -95,21 +113,27 @@ final class DbasFileSystemPlatform {
     controller = StreamController<Uint8List>(
       onListen: () {
         final parent = PathLock.parentOf(path);
-        _lock.withLocks(
-          sharedPaths: [?parent],
-          exclusivePaths: [path],
-          action: () async {
-            await for (final chunk in _delegate.readFileStream(path, chunkSize: chunkSize)) {
-              if (cancelled || controller.isClosed) break;
-              controller.add(chunk);
-            }
-          },
-        ).catchError((Object e) {
-          if (!cancelled && !controller.isClosed) controller.addError(e);
-        }).whenComplete(() {
-          if (!controller.isClosed) controller.close();
-          if (!lockCompleter.isCompleted) lockCompleter.complete();
-        });
+        _lock
+            .withLocks(
+              sharedPaths: [?parent],
+              exclusivePaths: [path],
+              action: () async {
+                await for (final chunk in _delegate.readFileStream(
+                  path,
+                  chunkSize: chunkSize,
+                )) {
+                  if (cancelled || controller.isClosed) break;
+                  controller.add(chunk);
+                }
+              },
+            )
+            .catchError((Object e) {
+              if (!cancelled && !controller.isClosed) controller.addError(e);
+            })
+            .whenComplete(() {
+              if (!controller.isClosed) controller.close();
+              if (!lockCompleter.isCompleted) lockCompleter.complete();
+            });
       },
       onCancel: () {
         cancelled = true;
@@ -129,22 +153,55 @@ final class DbasFileSystemPlatform {
     return _lock.shared(path, () => _delegate.fileExists(path));
   }
 
-  Future<void> copyFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) {
+  Future<void> copyFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) {
     DbasPathValidator.validateAll([sourcePath, destPath]);
-    return _twoFileLock(sourcePath, destPath,
-        () => _delegate.copyFile(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress));
+    return _twoFileLock(
+      sourcePath,
+      destPath,
+      () => _delegate.copyFile(
+        sourcePath,
+        destPath,
+        overwrite: overwrite,
+        onProgress: onProgress,
+      ),
+    );
   }
 
-  Future<void> moveFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) {
+  Future<void> moveFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) {
     DbasPathValidator.validateAll([sourcePath, destPath]);
-    return _twoFileLock(sourcePath, destPath,
-        () => _delegate.moveFile(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress));
+    return _twoFileLock(
+      sourcePath,
+      destPath,
+      () => _delegate.moveFile(
+        sourcePath,
+        destPath,
+        overwrite: overwrite,
+        onProgress: onProgress,
+      ),
+    );
   }
 
-  Future<void> renameFile(String oldPath, String newPath, {bool overwrite = false}) {
+  Future<void> renameFile(
+    String oldPath,
+    String newPath, {
+    bool overwrite = false,
+  }) {
     DbasPathValidator.validateAll([oldPath, newPath]);
-    return _twoFileLock(oldPath, newPath,
-        () => _delegate.renameFile(oldPath, newPath, overwrite: overwrite));
+    return _twoFileLock(
+      oldPath,
+      newPath,
+      () => _delegate.renameFile(oldPath, newPath, overwrite: overwrite),
+    );
   }
 
   // ── File metadata ─────────────────────────────────────────────────────
@@ -161,14 +218,23 @@ final class DbasFileSystemPlatform {
 
   // ── Bulk operations ───────────────────────────────────────────────────
 
-  void _reportBulkProgress(String path, int completed, int total, ProgressCallback? onProgress) {
-    try { onProgress?.call(OperationProgress(
-      current: CurrentEntryProgress(
-        entry: FileSystemEntry(path: path, type: FileSystemEntityType.file),
-        progress: 1.0,
-      ),
-      overall: (completed / total).clamp(0.0, 1.0),
-    )); } catch (_) {}
+  void _reportBulkProgress(
+    String path,
+    int completed,
+    int total,
+    ProgressCallback? onProgress,
+  ) {
+    try {
+      onProgress?.call(
+        OperationProgress(
+          current: CurrentEntryProgress(
+            entry: FileSystemEntry(path: path, type: FileSystemEntityType.file),
+            progress: 1.0,
+          ),
+          overall: (completed / total).clamp(0.0, 1.0),
+        ),
+      );
+    } catch (_) {}
   }
 
   /// Writes multiple files concurrently. Returns a map indicating which
@@ -195,9 +261,15 @@ final class DbasFileSystemPlatform {
     final total = paths.length;
 
     if (!atomic) {
-      return _writeFilesNonAtomic(files, paths, total,
-          maxConcurrency: maxConcurrency, cancellationToken: cancellationToken,
-          onProgress: onProgress, onError: onError);
+      return _writeFilesNonAtomic(
+        files,
+        paths,
+        total,
+        maxConcurrency: maxConcurrency,
+        cancellationToken: cancellationToken,
+        onProgress: onProgress,
+        onError: onError,
+      );
     }
 
     // ── Atomic mode ──
@@ -205,9 +277,11 @@ final class DbasFileSystemPlatform {
     // Phase 1: Snapshot existing state for rollback.
     final snapshots = <String, Uint8List?>{};
     await ConcurrencyPool.runAll(
-      paths.map((p) => () async {
-        snapshots[p] = await fileExists(p) ? await readFile(p) : null;
-      }),
+      paths.map(
+        (p) => () async {
+          snapshots[p] = await fileExists(p) ? await readFile(p) : null;
+        },
+      ),
       maxConcurrency: maxConcurrency,
       cancellationToken: cancellationToken,
     );
@@ -257,13 +331,15 @@ final class DbasFileSystemPlatform {
     int completed = 0;
 
     await ConcurrencyPool.runAll(
-      paths.map((path) => _wrapOnError<void>(path, () async {
-        existed[path] = await fileExists(path);
-        cancellationToken?.throwIfCancelled();
-        await writeFile(path, files[path]!, overwrite: true);
-        completed++;
-        _reportBulkProgress(path, completed, total, onProgress);
-      }, onError)),
+      paths.map(
+        (path) => _wrapOnError<void>(path, () async {
+          existed[path] = await fileExists(path);
+          cancellationToken?.throwIfCancelled();
+          await writeFile(path, files[path]!, overwrite: true);
+          completed++;
+          _reportBulkProgress(path, completed, total, onProgress);
+        }, onError),
+      ),
       maxConcurrency: maxConcurrency,
       cancellationToken: cancellationToken,
     );
@@ -293,13 +369,15 @@ final class DbasFileSystemPlatform {
       int completed = 0;
 
       await ConcurrencyPool.runAll(
-        paths.map((path) => _wrapOnError<void>(path, () async {
-          existed[path] = await fileExists(path);
-          cancellationToken?.throwIfCancelled();
-          await writeFileStream(path, files[path]!, overwrite: true);
-          completed++;
-          _reportBulkProgress(path, completed, total, onProgress);
-        }, onError)),
+        paths.map(
+          (path) => _wrapOnError<void>(path, () async {
+            existed[path] = await fileExists(path);
+            cancellationToken?.throwIfCancelled();
+            await writeFileStream(path, files[path]!, overwrite: true);
+            completed++;
+            _reportBulkProgress(path, completed, total, onProgress);
+          }, onError),
+        ),
         maxConcurrency: maxConcurrency,
         cancellationToken: cancellationToken,
       );
@@ -312,9 +390,11 @@ final class DbasFileSystemPlatform {
     // Phase 1: Snapshot existing state for rollback.
     final snapshots = <String, Uint8List?>{};
     await ConcurrencyPool.runAll(
-      paths.map((p) => () async {
-        snapshots[p] = await fileExists(p) ? await readFile(p) : null;
-      }),
+      paths.map(
+        (p) => () async {
+          snapshots[p] = await fileExists(p) ? await readFile(p) : null;
+        },
+      ),
       maxConcurrency: maxConcurrency,
       cancellationToken: cancellationToken,
     );
@@ -367,18 +447,20 @@ final class DbasFileSystemPlatform {
     int completed = 0;
 
     final entries = await ConcurrencyPool.runAll(
-      paths.map((p) => _wrapOnError<MapEntry<String, Uint8List?>>(
-        p,
-        () async {
-          cancellationToken?.throwIfCancelled();
-          final data = await readFile(p);
-          completed++;
-          _reportBulkProgress(p, completed, total, onProgress);
-          return MapEntry<String, Uint8List?>(p, data);
-        },
-        onError,
-        MapEntry<String, Uint8List?>(p, null),
-      )),
+      paths.map(
+        (p) => _wrapOnError<MapEntry<String, Uint8List?>>(
+          p,
+          () async {
+            cancellationToken?.throwIfCancelled();
+            final data = await readFile(p);
+            completed++;
+            _reportBulkProgress(p, completed, total, onProgress);
+            return MapEntry<String, Uint8List?>(p, data);
+          },
+          onError,
+          MapEntry<String, Uint8List?>(p, null),
+        ),
+      ),
       maxConcurrency: maxConcurrency,
       cancellationToken: cancellationToken,
     );
@@ -436,12 +518,14 @@ final class DbasFileSystemPlatform {
       }
     }
 
-    final primary = errors.length == 1 ? errors.first.$2 : MultiException(errors);
+    final primary = errors.length == 1
+        ? errors.first.$2
+        : MultiException(errors);
     final secondary = rollbackErrors.isEmpty
         ? null
         : rollbackErrors.length == 1
-            ? rollbackErrors.first.$2
-            : MultiException(rollbackErrors);
+        ? rollbackErrors.first.$2
+        : MultiException(rollbackErrors);
 
     throw AtomicOperationException(primary, secondaryError: secondary);
   }
@@ -450,7 +534,10 @@ final class DbasFileSystemPlatform {
 
   Future<void> createDirectory(String path, {bool recursive = true}) {
     DbasPathValidator.validate(path);
-    return _lock.shared(path, () => _delegate.createDirectory(path, recursive: recursive));
+    return _lock.shared(
+      path,
+      () => _delegate.createDirectory(path, recursive: recursive),
+    );
   }
 
   Future<bool> directoryExists(String path) {
@@ -458,14 +545,23 @@ final class DbasFileSystemPlatform {
     return _lock.shared(path, () => _delegate.directoryExists(path));
   }
 
-  Future<List<FileSystemEntry>> listDirectory(String path, {bool recursive = false}) {
+  Future<List<FileSystemEntry>> listDirectory(
+    String path, {
+    bool recursive = false,
+  }) {
     DbasPathValidator.validate(path);
-    return _lock.shared(path, () => _delegate.listDirectory(path, recursive: recursive));
+    return _lock.shared(
+      path,
+      () => _delegate.listDirectory(path, recursive: recursive),
+    );
   }
 
   Future<void> deleteDirectory(String path, {bool recursive = false}) {
     DbasPathValidator.validate(path);
-    return _lock.exclusive(path, () => _delegate.deleteDirectory(path, recursive: recursive));
+    return _lock.exclusive(
+      path,
+      () => _delegate.deleteDirectory(path, recursive: recursive),
+    );
   }
 
   Future<void> renameDirectory(String oldPath, String newPath) {
@@ -476,20 +572,35 @@ final class DbasFileSystemPlatform {
     );
   }
 
-  Future<void> copyDirectory(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) {
+  Future<void> copyDirectory(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) {
     DbasPathValidator.validateAll([sourcePath, destPath]);
     return _lock.withLocks(
       sharedPaths: [sourcePath],
       exclusivePaths: [destPath],
-      action: () => _delegate.copyDirectory(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress),
+      action: () => _delegate.copyDirectory(
+        sourcePath,
+        destPath,
+        overwrite: overwrite,
+        onProgress: onProgress,
+      ),
     );
   }
 
-  Future<void> moveDirectory(String sourcePath, String destPath, {ProgressCallback? onProgress}) {
+  Future<void> moveDirectory(
+    String sourcePath,
+    String destPath, {
+    ProgressCallback? onProgress,
+  }) {
     DbasPathValidator.validateAll([sourcePath, destPath]);
     return _lock.withLocks(
       exclusivePaths: [sourcePath, destPath],
-      action: () => _delegate.moveDirectory(sourcePath, destPath, onProgress: onProgress),
+      action: () =>
+          _delegate.moveDirectory(sourcePath, destPath, onProgress: onProgress),
     );
   }
 }

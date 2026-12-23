@@ -20,18 +20,20 @@ final class FileChange {
   final FileSystemEntry? newEntry;
 
   const FileChange({this.oldEntry, this.newEntry})
-      : assert(oldEntry != null || newEntry != null,
-            'At least one of oldEntry or newEntry must be non-null');
+    : assert(
+        oldEntry != null || newEntry != null,
+        'At least one of oldEntry or newEntry must be non-null',
+      );
 
   /// Creates a [FileChange] representing a newly created entry.
   const FileChange.created(FileSystemEntry entry)
-      : oldEntry = null,
-        newEntry = entry;
+    : oldEntry = null,
+      newEntry = entry;
 
   /// Creates a [FileChange] representing a deleted entry.
   const FileChange.deleted(FileSystemEntry entry)
-      : oldEntry = entry,
-        newEntry = null;
+    : oldEntry = entry,
+      newEntry = null;
 
   /// Creates a [FileChange] representing a modified (overwritten) entry.
   const FileChange.modified({required this.oldEntry, required this.newEntry});

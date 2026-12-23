@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:dbas_filesystem/dbas_filesystem.dart';
 import 'package:file_picker/file_picker.dart';
-import 'upload_download_io.dart'
-  if (dart.library.js_interop) 'upload_download_web.dart';
+import 'upload_download.dart';
 
 void main() {
   runApp(const MyApp());
@@ -17,10 +16,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DbasFileSystem Example',
-      theme: ThemeData(
-        colorSchemeSeed: Colors.blue,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
       home: const FileSystemDemo(),
     );
   }
@@ -118,8 +114,14 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Write')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Write'),
+          ),
         ],
       ),
     );
@@ -159,8 +161,14 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Write')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Write'),
+          ),
         ],
       ),
     );
@@ -206,14 +214,22 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
             const SizedBox(height: 8),
             TextField(
               controller: chunkSizeController,
-              decoration: const InputDecoration(labelText: 'Chunk size (bytes)'),
+              decoration: const InputDecoration(
+                labelText: 'Chunk size (bytes)',
+              ),
               keyboardType: TextInputType.number,
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Stream Write')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Stream Write'),
+          ),
         ],
       ),
     );
@@ -241,22 +257,19 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
   }
 
   Future<void> _uploadFiles() async {
-    final result = await FilePicker.pickFiles(allowMultiple: true, withData: kIsWeb);
-    if (result == null || result.files.isEmpty) return;
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty) return;
 
-    int uploaded = 0;
-    for (final file in result.files) {
-      final destPath = await _fs!.getAppFilePath(file.name);
-      final success = await uploadFile(file, destPath, _fs!);
-      if (success) uploaded++;
+    for (final file in files) {
+      await uploadFile(file, await _fs!.getAppFilePath(file.name), _fs!);
     }
 
     if (!mounted) return;
     await _refreshFiles();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Uploaded $uploaded file(s)')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Uploaded ${files.length} file(s)')));
   }
 
   Future<void> _downloadFile(_FileEntry entry) async {
@@ -265,15 +278,15 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
       final success = await downloadFile(entry.name, content);
       if (!mounted) return;
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Downloaded ${entry.name}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Downloaded ${entry.name}')));
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Download failed: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Download failed: $e')));
     }
   }
 
@@ -284,10 +297,14 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
     try {
       preview = utf8.decode(content, allowMalformed: false);
       if (preview.length > 2000) {
-        preview = '${preview.substring(0, 2000)}\n... (${content.length} bytes total)';
+        preview =
+            '${preview.substring(0, 2000)}\n... (${content.length} bytes total)';
       }
     } catch (_) {
-      final hex = content.take(512).map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
+      final hex = content
+          .take(512)
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join(' ');
       preview = 'Binary (${content.length} bytes):\n$hex';
       if (content.length > 512) {
         preview += '\n... (${content.length} bytes total)';
@@ -312,7 +329,8 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
 
     if (!mounted) return;
     setState(() {
-      _previewContent = 'Stream read complete:\n'
+      _previewContent =
+          'Stream read complete:\n'
           '  Chunks: $chunkCount\n'
           '  Total bytes: $totalBytes';
       _previewName = entry.name;
@@ -331,8 +349,14 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
           decoration: const InputDecoration(labelText: 'Destination name'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Copy')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Copy'),
+          ),
         ],
       ),
     );
@@ -354,7 +378,10 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
         title: const Text('Delete File'),
         content: Text('Delete "${entry.name}" (${_formatSize(entry.size)})?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
@@ -401,10 +428,15 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text('Error: $_error', style: const TextStyle(color: Colors.red)))
+          ? Center(
+              child: Text(
+                'Error: $_error',
+                style: const TextStyle(color: Colors.red),
+              ),
+            )
           : _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _buildBody(),
+          ? const Center(child: CircularProgressIndicator())
+          : _buildBody(),
       floatingActionButton: _fs == null
           ? null
           : Column(
@@ -458,7 +490,9 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
                     final isSelected = _previewName == entry.name;
                     return ListTile(
                       leading: Icon(
-                        entry.name.endsWith('.txt') ? Icons.description : Icons.insert_drive_file,
+                        entry.name.endsWith('.txt')
+                            ? Icons.description
+                            : Icons.insert_drive_file,
                       ),
                       title: Text(entry.name),
                       subtitle: Text(_formatSize(entry.size)),
@@ -466,17 +500,45 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
                       trailing: PopupMenuButton<String>(
                         onSelected: (action) {
                           switch (action) {
-                            case 'download': _downloadFile(entry);
-                            case 'stream': _readFileStream(entry);
-                            case 'copy': _copyFile(entry);
-                            case 'delete': _deleteFile(entry);
+                            case 'download':
+                              _downloadFile(entry);
+                            case 'stream':
+                              _readFileStream(entry);
+                            case 'copy':
+                              _copyFile(entry);
+                            case 'delete':
+                              _deleteFile(entry);
                           }
                         },
                         itemBuilder: (ctx) => [
-                          const PopupMenuItem(value: 'download', child: ListTile(leading: Icon(Icons.download), title: Text('Download'))),
-                          const PopupMenuItem(value: 'stream', child: ListTile(leading: Icon(Icons.stream), title: Text('Stream Read'))),
-                          const PopupMenuItem(value: 'copy', child: ListTile(leading: Icon(Icons.copy), title: Text('Copy'))),
-                          const PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete), title: Text('Delete'))),
+                          const PopupMenuItem(
+                            value: 'download',
+                            child: ListTile(
+                              leading: Icon(Icons.download),
+                              title: Text('Download'),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'stream',
+                            child: ListTile(
+                              leading: Icon(Icons.stream),
+                              title: Text('Stream Read'),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'copy',
+                            child: ListTile(
+                              leading: Icon(Icons.copy),
+                              title: Text('Copy'),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: ListTile(
+                              leading: Icon(Icons.delete),
+                              title: Text('Delete'),
+                            ),
+                          ),
                         ],
                       ),
                       onTap: () => _readFile(entry),
@@ -517,7 +579,10 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
                     child: SingleChildScrollView(
                       child: SelectableText(
                         _previewContent!,
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),

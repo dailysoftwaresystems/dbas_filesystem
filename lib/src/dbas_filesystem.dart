@@ -8,7 +8,7 @@ import 'package:dbas_filesystem/src/helpers/dbas_cancellation_token.dart';
 import 'package:dbas_filesystem/src/helpers/dbas_filesystem_platform_util.dart';
 import 'package:dbas_filesystem/src/helpers/dbas_path_validator.dart';
 import 'package:dbas_filesystem/src/helpers/dbas_filesystem_path_helper_io.dart'
-  if (dart.library.js_interop) 'package:dbas_filesystem/src/helpers/dbas_filesystem_path_helper_web.dart';
+    if (dart.library.js_interop) 'package:dbas_filesystem/src/helpers/dbas_filesystem_path_helper_web.dart';
 import 'package:flutter/foundation.dart';
 
 /// Cross-platform file system abstraction for Flutter.
@@ -99,7 +99,9 @@ class DbasFileSystem {
       final completer = Completer<DbasFileSystem>();
       _initCompleter = completer;
       try {
-        final platform = await DbasFileSystemPlatform.create(workerPoolSize: workerPoolSize);
+        final platform = await DbasFileSystemPlatform.create(
+          workerPoolSize: workerPoolSize,
+        );
         _instance = DbasFileSystem._(platform);
         _instance!.onFileChanged = onFileChanged;
         completer.complete(_instance!);
@@ -192,7 +194,9 @@ class DbasFileSystem {
   String? _appDirCache;
 
   Future<String> _appDir() async {
-    return _appDirCache ??= await getAppDirImpl(DbasFileSystemPlatformUtil.isTest());
+    return _appDirCache ??= await getAppDirImpl(
+      DbasFileSystemPlatformUtil.isTest(),
+    );
   }
 
   /// Resolves a path to its on-disk location. A RELATIVE path (the
@@ -245,16 +249,22 @@ class DbasFileSystem {
 
   /// Reports completion progress. Swallows callback exceptions so a bug
   /// in user code never masks a successful filesystem operation.
-  void _reportDone(String path, FileSystemEntityType type, ProgressCallback? onProgress) {
+  void _reportDone(
+    String path,
+    FileSystemEntityType type,
+    ProgressCallback? onProgress,
+  ) {
     if (onProgress == null) return;
     try {
-      onProgress(OperationProgress(
-        current: CurrentEntryProgress(
-          entry: FileSystemEntry(path: path, type: type),
-          progress: 1.0,
+      onProgress(
+        OperationProgress(
+          current: CurrentEntryProgress(
+            entry: FileSystemEntry(path: path, type: type),
+            progress: 1.0,
+          ),
+          overall: 1.0,
         ),
-        overall: 1.0,
-      ));
+      );
     } catch (_) {
       // Progress callback failure must never crash the calling operation.
     }
@@ -266,15 +276,24 @@ class DbasFileSystem {
   ///
   /// If [overwrite] is `false` (default) and the file already exists, throws
   /// [FileAlreadyExistsException]. Pass `overwrite: true` to replace.
-  Future<void> writeFile(String filePath, Uint8List bytes, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> writeFile(
+    String filePath,
+    Uint8List bytes, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
-    final existed = onFileChanged != null ? await _platform.fileExists(filePath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.fileExists(filePath)
+        : null;
     await _platform.writeFile(filePath, bytes, overwrite: overwrite);
     _reportDone(filePath, FileSystemEntityType.file, onProgress);
     if (existed != null) {
       final entry = _fileEntry(filePath);
-      _notify({filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry)});
+      _notify({
+        filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry),
+      });
     }
   }
 
@@ -283,50 +302,78 @@ class DbasFileSystem {
   ///
   /// If [overwrite] is `false` (default) and the file already exists, throws
   /// [FileAlreadyExistsException]. Pass `overwrite: true` to replace.
-  Future<void> writeFileStream(String filePath, Stream<List<int>> stream, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> writeFileStream(
+    String filePath,
+    Stream<List<int>> stream, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
-    final existed = onFileChanged != null ? await _platform.fileExists(filePath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.fileExists(filePath)
+        : null;
     await _platform.writeFileStream(filePath, stream, overwrite: overwrite);
     _reportDone(filePath, FileSystemEntityType.file, onProgress);
     if (existed != null) {
       final entry = _fileEntry(filePath);
-      _notify({filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry)});
+      _notify({
+        filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry),
+      });
     }
   }
 
   /// Appends [bytes] to the file at [filePath], creating the file and any
   /// parent directories if they do not exist.
-  Future<void> appendFile(String filePath, Uint8List bytes, {ProgressCallback? onProgress}) async {
+  Future<void> appendFile(
+    String filePath,
+    Uint8List bytes, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
-    final existed = onFileChanged != null ? await _platform.fileExists(filePath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.fileExists(filePath)
+        : null;
     await _platform.appendFile(filePath, bytes);
     _reportDone(filePath, FileSystemEntityType.file, onProgress);
     if (existed != null) {
       final entry = _fileEntry(filePath);
-      _notify({filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry)});
+      _notify({
+        filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry),
+      });
     }
   }
 
   /// Appends bytes from [stream] to the file at [filePath], creating the
   /// file and any parent directories if they do not exist.
-  Future<void> appendFileStream(String filePath, Stream<List<int>> stream, {ProgressCallback? onProgress}) async {
+  Future<void> appendFileStream(
+    String filePath,
+    Stream<List<int>> stream, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
-    final existed = onFileChanged != null ? await _platform.fileExists(filePath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.fileExists(filePath)
+        : null;
     await _platform.appendFileStream(filePath, stream);
     _reportDone(filePath, FileSystemEntityType.file, onProgress);
     if (existed != null) {
       final entry = _fileEntry(filePath);
-      _notify({filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry)});
+      _notify({
+        filePath: FileChange(oldEntry: existed ? entry : null, newEntry: entry),
+      });
     }
   }
 
   /// Reads the entire file at [filePath] into memory.
   ///
   /// Throws [FileNotFoundException] if the file does not exist.
-  Future<Uint8List> readFile(String filePath, {ProgressCallback? onProgress}) async {
+  Future<Uint8List> readFile(
+    String filePath, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
     final result = await _platform.readFile(filePath);
@@ -347,15 +394,21 @@ class DbasFileSystem {
     _assertNotDisposed();
     // Resolve lazily, then delegate — keeps the read streaming (no eager
     // open) while still rooting a relative bucket path.
-    return Stream.fromFuture(_resolve(filePath))
-        .asyncExpand((resolved) => _platform.readFileStream(resolved, chunkSize: chunkSize));
+    return Stream.fromFuture(_resolve(filePath)).asyncExpand(
+      (resolved) => _platform.readFileStream(resolved, chunkSize: chunkSize),
+    );
   }
 
   /// Deletes the file at [filePath]. No-op if the file does not exist.
-  Future<void> deleteFile(String filePath, {ProgressCallback? onProgress}) async {
+  Future<void> deleteFile(
+    String filePath, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     filePath = await _resolve(filePath);
-    final existed = onFileChanged != null ? await _platform.fileExists(filePath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.fileExists(filePath)
+        : null;
     await _platform.deleteFile(filePath);
     _reportDone(filePath, FileSystemEntityType.file, onProgress);
     if (existed == true) {
@@ -375,16 +428,35 @@ class DbasFileSystem {
   /// If [overwrite] is `false` (default) and the destination already exists,
   /// throws [FileAlreadyExistsException]. Pass `overwrite: true` to replace.
   /// Throws [FileNotFoundException] if the source file does not exist.
-  Future<void> copyFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> copyFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     sourcePath = await _resolve(sourcePath);
     destPath = await _resolve(destPath);
-    final destExisted = onFileChanged != null ? await _platform.fileExists(destPath) : null;
-    await _platform.copyFile(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress);
-    if (onProgress != null) _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    final destExisted = onFileChanged != null
+        ? await _platform.fileExists(destPath)
+        : null;
+    await _platform.copyFile(
+      sourcePath,
+      destPath,
+      overwrite: overwrite,
+      onProgress: onProgress,
+    );
+    if (onProgress != null) {
+      _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    }
     if (destExisted != null) {
       final entry = _fileEntry(destPath);
-      _notify({destPath: FileChange(oldEntry: destExisted ? entry : null, newEntry: entry)});
+      _notify({
+        destPath: FileChange(
+          oldEntry: destExisted ? entry : null,
+          newEntry: entry,
+        ),
+      });
     }
   }
 
@@ -395,19 +467,36 @@ class DbasFileSystem {
   /// If [overwrite] is `false` (default) and the destination already exists,
   /// throws [FileAlreadyExistsException]. Pass `overwrite: true` to replace.
   /// Throws [FileNotFoundException] if the source file does not exist.
-  Future<void> moveFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> moveFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     sourcePath = await _resolve(sourcePath);
     destPath = await _resolve(destPath);
-    final destExisted = onFileChanged != null ? await _platform.fileExists(destPath) : null;
-    await _platform.moveFile(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress);
-    if (onProgress != null) _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    final destExisted = onFileChanged != null
+        ? await _platform.fileExists(destPath)
+        : null;
+    await _platform.moveFile(
+      sourcePath,
+      destPath,
+      overwrite: overwrite,
+      onProgress: onProgress,
+    );
+    if (onProgress != null) {
+      _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    }
     if (destExisted != null) {
       final srcEntry = _fileEntry(sourcePath);
       final destEntry = _fileEntry(destPath);
       _notify({
         sourcePath: FileChange(oldEntry: srcEntry),
-        destPath: FileChange(oldEntry: destExisted ? destEntry : null, newEntry: destEntry),
+        destPath: FileChange(
+          oldEntry: destExisted ? destEntry : null,
+          newEntry: destEntry,
+        ),
       });
     }
   }
@@ -418,11 +507,18 @@ class DbasFileSystem {
   /// If [overwrite] is `false` (default) and the destination already exists,
   /// throws [FileAlreadyExistsException]. Pass `overwrite: true` to replace.
   /// Throws [FileNotFoundException] if the source file does not exist.
-  Future<void> renameFile(String oldPath, String newPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> renameFile(
+    String oldPath,
+    String newPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     oldPath = await _resolve(oldPath);
     newPath = await _resolve(newPath);
-    final destExisted = onFileChanged != null ? await _platform.fileExists(newPath) : null;
+    final destExisted = onFileChanged != null
+        ? await _platform.fileExists(newPath)
+        : null;
     await _platform.renameFile(oldPath, newPath, overwrite: overwrite);
     _reportDone(newPath, FileSystemEntityType.file, onProgress);
     if (destExisted != null) {
@@ -430,7 +526,10 @@ class DbasFileSystem {
       final newEntry = _fileEntry(newPath);
       _notify({
         oldPath: FileChange(oldEntry: oldEntry),
-        newPath: FileChange(oldEntry: destExisted ? newEntry : null, newEntry: newEntry),
+        newPath: FileChange(
+          oldEntry: destExisted ? newEntry : null,
+          newEntry: newEntry,
+        ),
       });
     }
   }
@@ -501,9 +600,14 @@ class DbasFileSystem {
   }) async {
     _assertNotDisposed();
     files = await _resolveKeys(files);
-    final existedMap = await _platform.writeFiles(files,
-        maxConcurrency: maxConcurrency, cancellationToken: cancellationToken,
-        onProgress: onProgress, atomic: atomic, onError: onError);
+    final existedMap = await _platform.writeFiles(
+      files,
+      maxConcurrency: maxConcurrency,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+      atomic: atomic,
+      onError: onError,
+    );
     if (onFileChanged != null) {
       final changes = <String, FileChange>{};
       for (final path in files.keys) {
@@ -532,9 +636,14 @@ class DbasFileSystem {
   }) async {
     _assertNotDisposed();
     files = await _resolveKeys(files);
-    final existedMap = await _platform.writeFilesStream(files,
-        maxConcurrency: maxConcurrency, cancellationToken: cancellationToken,
-        onProgress: onProgress, atomic: atomic, onError: onError);
+    final existedMap = await _platform.writeFilesStream(
+      files,
+      maxConcurrency: maxConcurrency,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+      atomic: atomic,
+      onError: onError,
+    );
     if (onFileChanged != null) {
       final changes = <String, FileChange>{};
       for (final path in files.keys) {
@@ -582,12 +691,15 @@ class DbasFileSystem {
       originalByResolved[resolved] = original;
       resolvedPaths.add(resolved);
     }
-    final result = await _platform.readFiles(resolvedPaths,
-        maxConcurrency: maxConcurrency, cancellationToken: cancellationToken,
-        onProgress: onProgress,
-        onError: onError == null
-            ? null
-            : (path, error) => onError(originalByResolved[path] ?? path, error));
+    final result = await _platform.readFiles(
+      resolvedPaths,
+      maxConcurrency: maxConcurrency,
+      cancellationToken: cancellationToken,
+      onProgress: onProgress,
+      onError: onError == null
+          ? null
+          : (path, error) => onError(originalByResolved[path] ?? path, error),
+    );
     return {
       for (final entry in result.entries)
         (originalByResolved[entry.key] ?? entry.key): entry.value,
@@ -601,10 +713,16 @@ class DbasFileSystem {
   /// If [recursive] is `true` (default), creates all missing parent
   /// directories. If `false`, throws [DirectoryNotFoundException] when
   /// the parent does not exist.
-  Future<void> createDirectory(String dirPath, {bool recursive = true, ProgressCallback? onProgress}) async {
+  Future<void> createDirectory(
+    String dirPath, {
+    bool recursive = true,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     dirPath = await _resolve(dirPath);
-    final existed = onFileChanged != null ? await _platform.directoryExists(dirPath) : null;
+    final existed = onFileChanged != null
+        ? await _platform.directoryExists(dirPath)
+        : null;
     await _platform.createDirectory(dirPath, recursive: recursive);
     _reportDone(dirPath, FileSystemEntityType.directory, onProgress);
     if (existed == false) {
@@ -624,16 +742,26 @@ class DbasFileSystem {
   /// Each entry includes a normalized forward-slash path and its type
   /// ([FileSystemEntityType.file] or [FileSystemEntityType.directory]).
   /// Throws [DirectoryNotFoundException] if the directory does not exist.
-  Future<List<FileSystemEntry>> listDirectory(String dirPath, {bool recursive = false}) async {
+  Future<List<FileSystemEntry>> listDirectory(
+    String dirPath, {
+    bool recursive = false,
+  }) async {
     _assertNotDisposed();
-    return _platform.listDirectory(await _resolve(dirPath), recursive: recursive);
+    return _platform.listDirectory(
+      await _resolve(dirPath),
+      recursive: recursive,
+    );
   }
 
   /// Deletes the directory at [dirPath]. No-op if it does not exist.
   ///
   /// If [recursive] is `false` (default) and the directory is not empty,
   /// throws [DirectoryNotEmptyException].
-  Future<void> deleteDirectory(String dirPath, {bool recursive = false, ProgressCallback? onProgress}) async {
+  Future<void> deleteDirectory(
+    String dirPath, {
+    bool recursive = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     dirPath = await _resolve(dirPath);
     List<FileSystemEntry>? entries;
@@ -659,7 +787,11 @@ class DbasFileSystem {
   /// Renames the directory at [oldPath] to [newPath].
   ///
   /// Throws [DirectoryNotFoundException] if the source does not exist.
-  Future<void> renameDirectory(String oldPath, String newPath, {ProgressCallback? onProgress}) async {
+  Future<void> renameDirectory(
+    String oldPath,
+    String newPath, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     oldPath = await _resolve(oldPath);
     newPath = await _resolve(newPath);
@@ -699,15 +831,30 @@ class DbasFileSystem {
   /// conflicting files.
   ///
   /// Throws [DirectoryNotFoundException] if [sourcePath] does not exist.
-  Future<void> copyDirectory(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> copyDirectory(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     sourcePath = await _resolve(sourcePath);
     destPath = await _resolve(destPath);
-    await _platform.copyDirectory(sourcePath, destPath, overwrite: overwrite, onProgress: onProgress);
-    if (onProgress != null) _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    await _platform.copyDirectory(
+      sourcePath,
+      destPath,
+      overwrite: overwrite,
+      onProgress: onProgress,
+    );
+    if (onProgress != null) {
+      _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    }
     if (onFileChanged != null) {
       try {
-        final destEntries = await _platform.listDirectory(destPath, recursive: true);
+        final destEntries = await _platform.listDirectory(
+          destPath,
+          recursive: true,
+        );
         final changes = <String, FileChange>{};
         changes[destPath] = FileChange(newEntry: _dirEntry(destPath));
         for (final e in destEntries) {
@@ -726,7 +873,11 @@ class DbasFileSystem {
   /// when moving across filesystems. On web, always performs copy+delete.
   ///
   /// Throws [DirectoryNotFoundException] if [sourcePath] does not exist.
-  Future<void> moveDirectory(String sourcePath, String destPath, {ProgressCallback? onProgress}) async {
+  Future<void> moveDirectory(
+    String sourcePath,
+    String destPath, {
+    ProgressCallback? onProgress,
+  }) async {
     _assertNotDisposed();
     sourcePath = await _resolve(sourcePath);
     destPath = await _resolve(destPath);
@@ -739,7 +890,9 @@ class DbasFileSystem {
       }
     }
     await _platform.moveDirectory(sourcePath, destPath, onProgress: onProgress);
-    if (onProgress != null) _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    if (onProgress != null) {
+      _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    }
     if (srcEntries != null) {
       final changes = <String, FileChange>{};
       changes[sourcePath] = FileChange(oldEntry: _dirEntry(sourcePath));

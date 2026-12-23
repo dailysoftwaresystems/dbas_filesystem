@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dbas_filesystem/dbas_filesystem.dart';
-import 'package:dbas_filesystem/src/helpers/dbas_filesystem_path_helper_io.dart' as io_paths;
+import 'package:dbas_filesystem/src/helpers/dbas_filesystem_path_helper_io.dart'
+    as io_paths;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -29,8 +30,9 @@ import 'package:path/path.dart' as p;
 /// reaches `src/helpers/dbas_path_lock.dart`.
 void main() {
   /// The shared parent every per-process root must live under.
-  final sharedTestParent =
-      p.join(Directory.current.path, 'test', 'files').replaceAll('\\', '/');
+  final sharedTestParent = p
+      .join(Directory.current.path, 'test', 'files')
+      .replaceAll('\\', '/');
 
   /// Two tags standing in for two concurrently running test processes.
   /// Both are namespaced under this process's real tag so the directories
@@ -49,10 +51,14 @@ void main() {
     final rootA = io_paths.testStagingRootFor('process-a');
     final rootB = io_paths.testStagingRootFor('process-b');
 
-    expect(rootA, isNot(equals(rootB)),
-        reason: 'Parallel `flutter test` suites are separate processes. '
-            'Sharing one staging root is what lets them delete and list '
-            "each other's files.");
+    expect(
+      rootA,
+      isNot(equals(rootB)),
+      reason:
+          'Parallel `flutter test` suites are separate processes. '
+          'Sharing one staging root is what lets them delete and list '
+          "each other's files.",
+    );
   });
 
   test('distinct staging roots are disjoint — neither contains the other', () {
@@ -74,48 +80,62 @@ void main() {
 
   // ── The user-visible bug ──────────────────────────────────────────────
 
-  test("a suite's recursive cleanup of its OWN root leaves another suite's staged bytes intact", () async {
-    final rootA = io_paths.testStagingRootFor(tagOfSuiteA());
-    final rootB = io_paths.testStagingRootFor(tagOfSuiteB());
-    addTearDown(() {
-      deleteIfPresent(rootA);
-      deleteIfPresent(rootB);
-    });
+  test(
+    "a suite's recursive cleanup of its OWN root leaves another suite's staged bytes intact",
+    () async {
+      final rootA = io_paths.testStagingRootFor(tagOfSuiteA());
+      final rootB = io_paths.testStagingRootFor(tagOfSuiteB());
+      addTearDown(() {
+        deleteIfPresent(rootA);
+        deleteIfPresent(rootB);
+      });
 
-    Directory(rootA).createSync(recursive: true);
-    Directory(rootB).createSync(recursive: true);
+      Directory(rootA).createSync(recursive: true);
+      Directory(rootB).createSync(recursive: true);
 
-    // Suite B stages bytes it will read back later in its run.
-    final staged = File('$rootB/staged.bin');
-    final bytes = Uint8List.fromList([1, 2, 3, 4, 5]);
-    staged.writeAsBytesSync(bytes);
+      // Suite B stages bytes it will read back later in its run.
+      final staged = File('$rootB/staged.bin');
+      final bytes = Uint8List.fromList([1, 2, 3, 4, 5]);
+      staged.writeAsBytesSync(bytes);
 
-    // Suite A finishes and runs its tearDownAll: delete MY staging root,
-    // recursively. This is the exact call that destroys other suites today.
-    Directory(rootA).deleteSync(recursive: true);
+      // Suite A finishes and runs its tearDownAll: delete MY staging root,
+      // recursively. This is the exact call that destroys other suites today.
+      Directory(rootA).deleteSync(recursive: true);
 
-    expect(staged.existsSync(), isTrue,
-        reason: "Suite A's cleanup deleted the directory suite B is still "
-            'staging into.');
-    expect(staged.readAsBytesSync(), equals(bytes));
-  });
+      expect(
+        staged.existsSync(),
+        isTrue,
+        reason:
+            "Suite A's cleanup deleted the directory suite B is still "
+            'staging into.',
+      );
+      expect(staged.readAsBytesSync(), equals(bytes));
+    },
+  );
 
-  test("a suite's staging root does not see files another suite staged", () async {
-    final rootA = io_paths.testStagingRootFor(tagOfSuiteA());
-    final rootB = io_paths.testStagingRootFor(tagOfSuiteB());
-    addTearDown(() {
-      deleteIfPresent(rootA);
-      deleteIfPresent(rootB);
-    });
+  test(
+    "a suite's staging root does not see files another suite staged",
+    () async {
+      final rootA = io_paths.testStagingRootFor(tagOfSuiteA());
+      final rootB = io_paths.testStagingRootFor(tagOfSuiteB());
+      addTearDown(() {
+        deleteIfPresent(rootA);
+        deleteIfPresent(rootB);
+      });
 
-    Directory(rootA).createSync(recursive: true);
-    Directory(rootB).createSync(recursive: true);
-    File('$rootB/foreign.bin').writeAsBytesSync(Uint8List.fromList([9]));
+      Directory(rootA).createSync(recursive: true);
+      Directory(rootB).createSync(recursive: true);
+      File('$rootB/foreign.bin').writeAsBytesSync(Uint8List.fromList([9]));
 
-    expect(Directory(rootA).listSync(), isEmpty,
-        reason: 'A foreign suite\'s files inflate listDirectory counts and '
-            'make `existsSync` true for paths this suite never wrote.');
-  });
+      expect(
+        Directory(rootA).listSync(),
+        isEmpty,
+        reason:
+            'A foreign suite\'s files inflate listDirectory counts and '
+            'make `existsSync` true for paths this suite never wrote.',
+      );
+    },
+  );
 
   // ── Within-process stability ──────────────────────────────────────────
 
@@ -136,21 +156,28 @@ void main() {
     final after = await second.getAppDirectory();
 
     expect(identical(first, second), isFalse);
-    expect(after, equals(before),
-        reason: 'The per-process component must not be drawn per instance — '
-            'the suite disposes and re-creates the singleton mid-run, and '
-            'bytes written before that must still be readable after.');
+    expect(
+      after,
+      equals(before),
+      reason:
+          'The per-process component must not be drawn per instance — '
+          'the suite disposes and re-creates the singleton mid-run, and '
+          'bytes written before that must still be readable after.',
+    );
     expect(after, equals(await io_paths.getAppDirImpl(true)));
   });
 
-  test('getAppDirectory is the directory getAppFilePath resolves under', () async {
-    final fs = await DbasFileSystem.getInstance();
+  test(
+    'getAppDirectory is the directory getAppFilePath resolves under',
+    () async {
+      final fs = await DbasFileSystem.getInstance();
 
-    final dir = await fs.getAppDirectory();
-    final filePath = await fs.getAppFilePath('uploads/photo.jpg');
+      final dir = await fs.getAppDirectory();
+      final filePath = await fs.getAppFilePath('uploads/photo.jpg');
 
-    expect(filePath, equals('$dir/uploads/photo.jpg'));
-  });
+      expect(filePath, equals('$dir/uploads/photo.jpg'));
+    },
+  );
 
   test('getAppDirectory throws StateError after dispose', () async {
     final disposed = await DbasFileSystem.getInstance();
@@ -190,10 +217,14 @@ void main() {
 
     Directory(rootA).createSync(recursive: true);
 
-    expect(p.isWithin(sharedTestParent, rootA), isTrue,
-        reason: 'A between-runs sweep of test/files must reclaim roots '
-            'abandoned by crashed runs; that only works while every root '
-            'is confined to that one parent.');
+    expect(
+      p.isWithin(sharedTestParent, rootA),
+      isTrue,
+      reason:
+          'A between-runs sweep of test/files must reclaim roots '
+          'abandoned by crashed runs; that only works while every root '
+          'is confined to that one parent.',
+    );
   });
 
   // ── Derivation of the per-process tag ─────────────────────────────────

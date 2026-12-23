@@ -16,8 +16,7 @@ class PathLock {
   final Map<String, _RWLock> _locks = {};
   bool _disposed = false;
 
-  _RWLock _lockFor(String path) =>
-      _locks.putIfAbsent(path, () => _RWLock());
+  _RWLock _lockFor(String path) => _locks.putIfAbsent(path, () => _RWLock());
 
   void _maybeClean(String path) {
     final lock = _locks[path];
@@ -143,10 +142,7 @@ class _RWLock {
   Completer<void>? _idleCompleter;
 
   bool get isIdle =>
-      _readers == 0 &&
-      !_writing &&
-      _readQueue.isEmpty &&
-      _writeQueue.isEmpty;
+      _readers == 0 && !_writing && _readQueue.isEmpty && _writeQueue.isEmpty;
 
   /// Resolves when the lock becomes idle (no holders, no waiters).
   Future<void> get idleFuture {
@@ -190,7 +186,10 @@ class _RWLock {
   }
 
   void releaseExclusive() {
-    assert(_writing, 'releaseExclusive called without matching acquireExclusive');
+    assert(
+      _writing,
+      'releaseExclusive called without matching acquireExclusive',
+    );
     _writing = false;
     _wakeNext();
   }

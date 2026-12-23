@@ -20,7 +20,11 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   // ── Single file operations ────────────────────────────────────────────
 
   @override
-  Future<void> writeFile(String path, Uint8List bytes, {bool overwrite = false}) async {
+  Future<void> writeFile(
+    String path,
+    Uint8List bytes, {
+    bool overwrite = false,
+  }) async {
     final file = File(path);
     if (!overwrite && await file.exists()) {
       throw FileAlreadyExistsException(path);
@@ -35,7 +39,11 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> writeFileStream(String path, Stream<List<int>> stream, {bool overwrite = false}) async {
+  Future<void> writeFileStream(
+    String path,
+    Stream<List<int>> stream, {
+    bool overwrite = false,
+  }) async {
     final file = File(path);
     if (!overwrite && await file.exists()) {
       throw FileAlreadyExistsException(path);
@@ -112,7 +120,9 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
     Completer<void>? pauseCompleter;
 
     controller = StreamController<Uint8List>(
-      onPause: () { pauseCompleter = Completer<void>(); },
+      onPause: () {
+        pauseCompleter = Completer<void>();
+      },
       onResume: () {
         pauseCompleter?.complete();
         pauseCompleter = null;
@@ -143,7 +153,9 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
         } catch (e) {
           if (!cancelled && !controller.isClosed) controller.addError(e);
         } finally {
-          try { await raf?.close(); } catch (_) {}
+          try {
+            await raf?.close();
+          } catch (_) {}
           if (!controller.isClosed) controller.close();
         }
       },
@@ -165,7 +177,12 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> copyFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> copyFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     final sourceFile = File(sourcePath);
     final destFile = File(destPath);
     final destExisted = await destFile.exists();
@@ -188,13 +205,18 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
         writer.add(chunk);
         transferred += chunk.length;
         if (onProgress != null && totalSize > 0) {
-          onProgress(OperationProgress(
-            current: CurrentEntryProgress(
-              entry: FileSystemEntry(path: destPath, type: FileSystemEntityType.file),
-              progress: (transferred / totalSize).clamp(0.0, 1.0),
+          onProgress(
+            OperationProgress(
+              current: CurrentEntryProgress(
+                entry: FileSystemEntry(
+                  path: destPath,
+                  type: FileSystemEntityType.file,
+                ),
+                progress: (transferred / totalSize).clamp(0.0, 1.0),
+              ),
+              overall: (transferred / totalSize).clamp(0.0, 1.0),
             ),
-            overall: (transferred / totalSize).clamp(0.0, 1.0),
-          ));
+          );
         }
       }
       await writer.flush();
@@ -203,15 +225,24 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
       _throwMapped(e, sourcePath);
       rethrow;
     } finally {
-      try { await writer.close(); } catch (_) {}
+      try {
+        await writer.close();
+      } catch (_) {}
       if (!succeeded && !destExisted) {
-        try { await destFile.delete(); } catch (_) {}
+        try {
+          await destFile.delete();
+        } catch (_) {}
       }
     }
   }
 
   @override
-  Future<void> moveFile(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> moveFile(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     final source = File(sourcePath);
     final dest = File(destPath);
     if (!overwrite && await dest.exists()) {
@@ -226,11 +257,18 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
       final code = e.osError?.errorCode;
       if (code == 18 || code == 17) {
         try {
-          await copyFile(sourcePath, destPath, overwrite: true, onProgress: onProgress);
+          await copyFile(
+            sourcePath,
+            destPath,
+            overwrite: true,
+            onProgress: onProgress,
+          );
         } catch (_) {
           // Clean up partial destination on copy failure
           if (await dest.exists()) {
-            try { await dest.delete(); } catch (_) {}
+            try {
+              await dest.delete();
+            } catch (_) {}
           }
           rethrow;
         }
@@ -249,7 +287,11 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> renameFile(String oldPath, String newPath, {bool overwrite = false}) async {
+  Future<void> renameFile(
+    String oldPath,
+    String newPath, {
+    bool overwrite = false,
+  }) async {
     if (!overwrite && await File(newPath).exists()) {
       throw FileAlreadyExistsException(newPath);
     }
@@ -303,9 +345,14 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<List<FileSystemEntry>> listDirectory(String path, {bool recursive = false}) async {
+  Future<List<FileSystemEntry>> listDirectory(
+    String path, {
+    bool recursive = false,
+  }) async {
     try {
-      final entities = await Directory(path).list(recursive: recursive).toList();
+      final entities = await Directory(
+        path,
+      ).list(recursive: recursive).toList();
       final entries = <FileSystemEntry>[];
       for (final e in entities) {
         final normalized = e.path.replaceAll('\\', '/');
@@ -357,7 +404,12 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
   }
 
   @override
-  Future<void> copyDirectory(String sourcePath, String destPath, {bool overwrite = false, ProgressCallback? onProgress}) async {
+  Future<void> copyDirectory(
+    String sourcePath,
+    String destPath, {
+    bool overwrite = false,
+    ProgressCallback? onProgress,
+  }) async {
     final source = Directory(sourcePath);
     if (!await source.exists()) {
       throw DirectoryNotFoundException(sourcePath);
@@ -375,7 +427,9 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
       final normalizedEntity = entity.path.replaceAll('\\', '/');
       final relative = normalizedEntity.substring(sourcePrefix.length);
       final normalizedDest = destPath.replaceAll('\\', '/');
-      final targetPath = normalizedDest.endsWith('/') ? '$normalizedDest$relative' : '$normalizedDest/$relative';
+      final targetPath = normalizedDest.endsWith('/')
+          ? '$normalizedDest$relative'
+          : '$normalizedDest/$relative';
       if (entity is Directory) {
         await Directory(targetPath).create(recursive: true);
       } else if (entity is File) {
@@ -387,20 +441,29 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
         await entity.copy(targetPath);
         completed++;
         if (onProgress != null && total > 0) {
-          onProgress(OperationProgress(
-            current: CurrentEntryProgress(
-              entry: FileSystemEntry(path: targetPath, type: FileSystemEntityType.file),
-              progress: 1.0,
+          onProgress(
+            OperationProgress(
+              current: CurrentEntryProgress(
+                entry: FileSystemEntry(
+                  path: targetPath,
+                  type: FileSystemEntityType.file,
+                ),
+                progress: 1.0,
+              ),
+              overall: (completed / total).clamp(0.0, 1.0),
             ),
-            overall: (completed / total).clamp(0.0, 1.0),
-          ));
+          );
         }
       }
     }
   }
 
   @override
-  Future<void> moveDirectory(String sourcePath, String destPath, {ProgressCallback? onProgress}) async {
+  Future<void> moveDirectory(
+    String sourcePath,
+    String destPath, {
+    ProgressCallback? onProgress,
+  }) async {
     final source = Directory(sourcePath);
     if (!await source.exists()) {
       throw DirectoryNotFoundException(sourcePath);
@@ -413,12 +476,19 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
       final code = e.osError?.errorCode;
       if (code == 18 || code == 17) {
         try {
-          await copyDirectory(sourcePath, destPath, overwrite: true, onProgress: onProgress);
+          await copyDirectory(
+            sourcePath,
+            destPath,
+            overwrite: true,
+            onProgress: onProgress,
+          );
         } catch (_) {
           // Clean up partial destination on copy failure
           final dest = Directory(destPath);
           if (await dest.exists()) {
-            try { await dest.delete(recursive: true); } catch (_) {}
+            try {
+              await dest.delete(recursive: true);
+            } catch (_) {}
           }
           rethrow;
         }
@@ -446,7 +516,9 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
     switch (code) {
       // ENOENT = 2 (Linux/macOS/Windows)
       case 2:
-        return isDirectory ? DirectoryNotFoundException(path) : FileNotFoundException(path);
+        return isDirectory
+            ? DirectoryNotFoundException(path)
+            : FileNotFoundException(path);
       // ERROR_PATH_NOT_FOUND = 3 (Windows) — always a missing directory component
       case 3:
         return DirectoryNotFoundException(path);
@@ -454,7 +526,9 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
       case 20:
       // EISDIR = 21 (Linux/macOS) — expected file, got directory (or vice versa)
       case 21:
-        return isDirectory ? DirectoryNotFoundException(path) : FileNotFoundException(path);
+        return isDirectory
+            ? DirectoryNotFoundException(path)
+            : FileNotFoundException(path);
       // EPERM = 1 (Linux/macOS)
       case 1:
       // ERROR_ACCESS_DENIED = 5 (Windows)
@@ -467,7 +541,11 @@ class DbasFileSystemNativeApp extends DbasFileSystemNativeInterface {
     }
   }
 
-  static void _throwMapped(FileSystemException e, String path, {bool isDirectory = false}) {
+  static void _throwMapped(
+    FileSystemException e,
+    String path, {
+    bool isDirectory = false,
+  }) {
     final mapped = handleError(e, path, isDirectory: isDirectory);
     if (mapped != null) throw mapped;
   }

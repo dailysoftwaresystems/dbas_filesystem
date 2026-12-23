@@ -7,7 +7,11 @@ class DbasPathValidator {
       throw ArgumentError.value(path, 'path', 'Path must not be blank.');
     }
     if (path.contains('\x00')) {
-      throw ArgumentError.value(path, 'path', 'Path must not contain null bytes.');
+      throw ArgumentError.value(
+        path,
+        'path',
+        'Path must not contain null bytes.',
+      );
     }
   }
 
