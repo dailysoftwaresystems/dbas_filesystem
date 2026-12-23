@@ -146,8 +146,9 @@ class _WorkerSlot {
 
   _WorkerSlot({
     required this.workerUrl,
+    // ignore: unused_element_parameter — maxRetries is configurable but uses a sensible default
     this.maxRetries = 5,
-  }); // ignore: unused_element_parameter — maxRetries is configurable but uses a sensible default
+  });
 
   bool get isAvailable =>
       currentHandle != null &&
@@ -583,11 +584,12 @@ class DbasFileSystemNativeWeb extends DbasFileSystemNativeInterface {
     });
     if (result is List) {
       return result.map((e) {
-        if (e is! Map)
+        if (e is! Map) {
           throw DbasFileSystemException(
             'Unexpected entry format from worker for listDirectory',
             path: path,
           );
+        }
         final entryPath = e['path']?.toString() ?? '';
         final kind = e['type']?.toString() ?? '';
         final type = kind == 'directory'

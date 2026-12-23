@@ -446,8 +446,9 @@ class DbasFileSystem {
       overwrite: overwrite,
       onProgress: onProgress,
     );
-    if (onProgress != null)
+    if (onProgress != null) {
       _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    }
     if (destExisted != null) {
       final entry = _fileEntry(destPath);
       _notify({
@@ -484,8 +485,9 @@ class DbasFileSystem {
       overwrite: overwrite,
       onProgress: onProgress,
     );
-    if (onProgress != null)
+    if (onProgress != null) {
       _reportDone(destPath, FileSystemEntityType.file, onProgress);
+    }
     if (destExisted != null) {
       final srcEntry = _fileEntry(sourcePath);
       final destEntry = _fileEntry(destPath);
@@ -844,8 +846,9 @@ class DbasFileSystem {
       overwrite: overwrite,
       onProgress: onProgress,
     );
-    if (onProgress != null)
+    if (onProgress != null) {
       _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    }
     if (onFileChanged != null) {
       try {
         final destEntries = await _platform.listDirectory(
@@ -887,8 +890,9 @@ class DbasFileSystem {
       }
     }
     await _platform.moveDirectory(sourcePath, destPath, onProgress: onProgress);
-    if (onProgress != null)
+    if (onProgress != null) {
       _reportDone(destPath, FileSystemEntityType.directory, onProgress);
+    }
     if (srcEntries != null) {
       final changes = <String, FileChange>{};
       changes[sourcePath] = FileChange(oldEntry: _dirEntry(sourcePath));
