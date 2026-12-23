@@ -11,7 +11,11 @@ class ConcurrencyPool {
 
   ConcurrencyPool(this.maxConcurrency) {
     if (maxConcurrency <= 0) {
-      throw ArgumentError.value(maxConcurrency, 'maxConcurrency', 'Must be > 0');
+      throw ArgumentError.value(
+        maxConcurrency,
+        'maxConcurrency',
+        'Must be > 0',
+      );
     }
   }
 

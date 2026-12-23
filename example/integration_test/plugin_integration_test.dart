@@ -55,10 +55,7 @@ void main() {
 
     expect(await fs.fileExists('$dir/b.txt'), isFalse);
     expect(await fs.readFile('$dir/c.txt'), [7]);
-    expect(
-      await fs.listDirectory(await fs.getAppFilePath(dir)),
-      hasLength(2),
-    );
+    expect(await fs.listDirectory(await fs.getAppFilePath(dir)), hasLength(2));
 
     await fs.deleteFile('$dir/a.txt');
     expect(await fs.fileExists('$dir/a.txt'), isFalse);

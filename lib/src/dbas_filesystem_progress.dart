@@ -9,7 +9,7 @@ final class CurrentEntryProgress {
   final double progress;
 
   const CurrentEntryProgress({required this.entry, required this.progress})
-      : assert(progress >= 0.0 && progress <= 1.0, 'progress must be 0.0–1.0');
+    : assert(progress >= 0.0 && progress <= 1.0, 'progress must be 0.0–1.0');
 
   @override
   String toString() =>
@@ -33,7 +33,7 @@ final class OperationProgress {
   final double overall;
 
   const OperationProgress({required this.current, required this.overall})
-      : assert(overall >= 0.0 && overall <= 1.0, 'overall must be 0.0–1.0');
+    : assert(overall >= 0.0 && overall <= 1.0, 'overall must be 0.0–1.0');
 
   @override
   String toString() =>

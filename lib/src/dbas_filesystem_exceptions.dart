@@ -13,32 +13,31 @@ class DbasFileSystemException implements Exception {
 
 final class FileNotFoundException extends DbasFileSystemException {
   const FileNotFoundException(String path)
-      : super('File not found', path: path);
+    : super('File not found', path: path);
 }
 
 final class DirectoryNotFoundException extends DbasFileSystemException {
   const DirectoryNotFoundException(String path)
-      : super('Directory not found', path: path);
+    : super('Directory not found', path: path);
 }
 
 final class FileAlreadyExistsException extends DbasFileSystemException {
   const FileAlreadyExistsException(String path)
-      : super('File already exists', path: path);
+    : super('File already exists', path: path);
 }
 
 final class DirectoryNotEmptyException extends DbasFileSystemException {
   const DirectoryNotEmptyException(String path)
-      : super('Directory is not empty', path: path);
+    : super('Directory is not empty', path: path);
 }
 
 final class OperationCancelledException extends DbasFileSystemException {
-  const OperationCancelledException()
-      : super('Operation was cancelled');
+  const OperationCancelledException() : super('Operation was cancelled');
 }
 
 final class PermissionDeniedException extends DbasFileSystemException {
   const PermissionDeniedException(String path)
-      : super('Permission denied', path: path);
+    : super('Permission denied', path: path);
 }
 
 /// Thrown when multiple concurrent operations fail.
@@ -49,9 +48,9 @@ final class MultiException extends DbasFileSystemException {
   final List<(String path, Object error)> errors;
 
   MultiException(List<(String path, Object error)> errors)
-      : assert(errors.isNotEmpty, 'MultiException requires at least one error'),
-        errors = List.unmodifiable(errors),
-        super('${errors.length} operation(s) failed');
+    : assert(errors.isNotEmpty, 'MultiException requires at least one error'),
+      errors = List.unmodifiable(errors),
+      super('${errors.length} operation(s) failed');
 
   @override
   String toString() {
@@ -73,7 +72,7 @@ final class AtomicOperationException extends DbasFileSystemException {
   final Object? secondaryError;
 
   AtomicOperationException(this.error, {this.secondaryError})
-      : super('Atomic operation failed');
+    : super('Atomic operation failed');
 
   @override
   String toString() {

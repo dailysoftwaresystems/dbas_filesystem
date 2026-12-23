@@ -45,7 +45,10 @@ void main() {
   testWidgets('fileExists', (tester) async {
     expect(await fs.fileExists('$testRoot/exists_test.bin'), isFalse);
 
-    await fs.writeFile('$testRoot/exists_test.bin', Uint8List.fromList([10, 20]));
+    await fs.writeFile(
+      '$testRoot/exists_test.bin',
+      Uint8List.fromList([10, 20]),
+    );
     expect(await fs.fileExists('$testRoot/exists_test.bin'), isTrue);
   });
 
@@ -65,7 +68,10 @@ void main() {
       Uint8List.fromList([1, 2, 3]),
       Uint8List.fromList([4, 5, 6]),
     ];
-    await fs.writeFileStream('$testRoot/stream_write.bin', Stream.fromIterable(chunks));
+    await fs.writeFileStream(
+      '$testRoot/stream_write.bin',
+      Stream.fromIterable(chunks),
+    );
     final result = await fs.readFile('$testRoot/stream_write.bin');
 
     expect(result, equals(Uint8List.fromList([1, 2, 3, 4, 5, 6])));
@@ -86,27 +92,39 @@ void main() {
 
   // ── Overwrite protection ──────────────────────────────────────────────
 
-  testWidgets('writeFile with overwrite: false throws FileAlreadyExistsException', (tester) async {
-    await fs.writeFile('$testRoot/ow.bin', Uint8List.fromList([1, 2, 3]));
+  testWidgets(
+    'writeFile with overwrite: false throws FileAlreadyExistsException',
+    (tester) async {
+      await fs.writeFile('$testRoot/ow.bin', Uint8List.fromList([1, 2, 3]));
 
-    await expectLater(
-      () => fs.writeFile('$testRoot/ow.bin', Uint8List.fromList([4, 5, 6]), overwrite: false),
-      throwsA(isA<FileAlreadyExistsException>()),
-    );
-  });
+      await expectLater(
+        () => fs.writeFile(
+          '$testRoot/ow.bin',
+          Uint8List.fromList([4, 5, 6]),
+          overwrite: false,
+        ),
+        throwsA(isA<FileAlreadyExistsException>()),
+      );
+    },
+  );
 
-  testWidgets('writeFileStream with overwrite: false throws FileAlreadyExistsException', (tester) async {
-    await fs.writeFile('$testRoot/sow.bin', Uint8List.fromList([1, 2, 3]));
+  testWidgets(
+    'writeFileStream with overwrite: false throws FileAlreadyExistsException',
+    (tester) async {
+      await fs.writeFile('$testRoot/sow.bin', Uint8List.fromList([1, 2, 3]));
 
-    await expectLater(
-      () => fs.writeFileStream(
-        '$testRoot/sow.bin',
-        Stream.fromIterable([Uint8List.fromList([4, 5, 6])]),
-        overwrite: false,
-      ),
-      throwsA(isA<FileAlreadyExistsException>()),
-    );
-  });
+      await expectLater(
+        () => fs.writeFileStream(
+          '$testRoot/sow.bin',
+          Stream.fromIterable([
+            Uint8List.fromList([4, 5, 6]),
+          ]),
+          overwrite: false,
+        ),
+        throwsA(isA<FileAlreadyExistsException>()),
+      );
+    },
+  );
 
   // ── Copy and Move ─────────────────────────────────────────────────────
 
@@ -179,55 +197,91 @@ void main() {
     final entries = await fs.listDirectory('$testRoot/list_dir');
 
     for (final entry in entries) {
-      expect(entry.path.contains('\\'), isFalse, reason: 'Path should be normalized: ${entry.path}');
+      expect(
+        entry.path.contains('\\'),
+        isFalse,
+        reason: 'Path should be normalized: ${entry.path}',
+      );
     }
 
     final names = entries.map((e) => e.path.split('/').last).toList()..sort();
     expect(names, equals(['a.bin', 'b.bin']));
   });
 
-  testWidgets('deleteDirectory non-recursive throws DirectoryNotEmptyException', (tester) async {
-    await fs.createDirectory('$testRoot/nonempty');
-    await fs.writeFile('$testRoot/nonempty/file.bin', Uint8List.fromList([1]));
+  testWidgets(
+    'deleteDirectory non-recursive throws DirectoryNotEmptyException',
+    (tester) async {
+      await fs.createDirectory('$testRoot/nonempty');
+      await fs.writeFile(
+        '$testRoot/nonempty/file.bin',
+        Uint8List.fromList([1]),
+      );
 
-    await expectLater(
-      () => fs.deleteDirectory('$testRoot/nonempty', recursive: false),
-      throwsA(isA<DirectoryNotEmptyException>()),
-    );
-  });
+      await expectLater(
+        () => fs.deleteDirectory('$testRoot/nonempty', recursive: false),
+        throwsA(isA<DirectoryNotEmptyException>()),
+      );
+    },
+  );
 
   testWidgets('renameDirectory', (tester) async {
     await fs.createDirectory('$testRoot/rename_old');
-    await fs.writeFile('$testRoot/rename_old/a.bin', Uint8List.fromList([1, 2]));
+    await fs.writeFile(
+      '$testRoot/rename_old/a.bin',
+      Uint8List.fromList([1, 2]),
+    );
 
     await fs.renameDirectory('$testRoot/rename_old', '$testRoot/rename_new');
 
     expect(await fs.directoryExists('$testRoot/rename_old'), isFalse);
     expect(await fs.directoryExists('$testRoot/rename_new'), isTrue);
-    expect(await fs.readFile('$testRoot/rename_new/a.bin'), equals(Uint8List.fromList([1, 2])));
+    expect(
+      await fs.readFile('$testRoot/rename_new/a.bin'),
+      equals(Uint8List.fromList([1, 2])),
+    );
   });
 
   // ── moveDirectory ─────────────────────────────────────────────────────
 
-  testWidgets('moveDirectory moves contents and removes source', (tester) async {
+  testWidgets('moveDirectory moves contents and removes source', (
+    tester,
+  ) async {
     await fs.createDirectory('$testRoot/movedir_src/sub');
-    await fs.writeFile('$testRoot/movedir_src/a.bin', Uint8List.fromList([1, 2]));
-    await fs.writeFile('$testRoot/movedir_src/sub/b.bin', Uint8List.fromList([3, 4]));
+    await fs.writeFile(
+      '$testRoot/movedir_src/a.bin',
+      Uint8List.fromList([1, 2]),
+    );
+    await fs.writeFile(
+      '$testRoot/movedir_src/sub/b.bin',
+      Uint8List.fromList([3, 4]),
+    );
 
     await fs.moveDirectory('$testRoot/movedir_src', '$testRoot/movedir_dest');
 
     expect(await fs.directoryExists('$testRoot/movedir_src'), isFalse);
     expect(await fs.directoryExists('$testRoot/movedir_dest'), isTrue);
-    expect(await fs.readFile('$testRoot/movedir_dest/a.bin'), equals(Uint8List.fromList([1, 2])));
-    expect(await fs.readFile('$testRoot/movedir_dest/sub/b.bin'), equals(Uint8List.fromList([3, 4])));
-  });
-
-  testWidgets('moveDirectory throws DirectoryNotFoundException for missing source', (tester) async {
-    await expectLater(
-      () => fs.moveDirectory('$testRoot/no_such_dir', '$testRoot/movedir_dest2'),
-      throwsA(isA<DirectoryNotFoundException>()),
+    expect(
+      await fs.readFile('$testRoot/movedir_dest/a.bin'),
+      equals(Uint8List.fromList([1, 2])),
+    );
+    expect(
+      await fs.readFile('$testRoot/movedir_dest/sub/b.bin'),
+      equals(Uint8List.fromList([3, 4])),
     );
   });
+
+  testWidgets(
+    'moveDirectory throws DirectoryNotFoundException for missing source',
+    (tester) async {
+      await expectLater(
+        () => fs.moveDirectory(
+          '$testRoot/no_such_dir',
+          '$testRoot/movedir_dest2',
+        ),
+        throwsA(isA<DirectoryNotFoundException>()),
+      );
+    },
+  );
 
   // ── Bulk operations (atomic) ──────────────────────────────────────────
 
@@ -242,44 +296,74 @@ void main() {
     final result = await fs.readFiles(files.keys.toList());
 
     expect(result.length, equals(3));
-    expect(result['$testRoot/bulk_1.bin'], equals(Uint8List.fromList([1, 2, 3])));
-    expect(result['$testRoot/bulk_2.bin'], equals(Uint8List.fromList([4, 5, 6])));
-    expect(result['$testRoot/bulk_3.bin'], equals(Uint8List.fromList([7, 8, 9])));
+    expect(
+      result['$testRoot/bulk_1.bin'],
+      equals(Uint8List.fromList([1, 2, 3])),
+    );
+    expect(
+      result['$testRoot/bulk_2.bin'],
+      equals(Uint8List.fromList([4, 5, 6])),
+    );
+    expect(
+      result['$testRoot/bulk_3.bin'],
+      equals(Uint8List.fromList([7, 8, 9])),
+    );
   });
 
-  testWidgets('writeFilesStream writes multiple files from streams', (tester) async {
+  testWidgets('writeFilesStream writes multiple files from streams', (
+    tester,
+  ) async {
     final files = {
-      '$testRoot/stream_bulk_1.bin': Stream.fromIterable([Uint8List.fromList([1, 2])]),
-      '$testRoot/stream_bulk_2.bin': Stream.fromIterable([Uint8List.fromList([3, 4])]),
+      '$testRoot/stream_bulk_1.bin': Stream.fromIterable([
+        Uint8List.fromList([1, 2]),
+      ]),
+      '$testRoot/stream_bulk_2.bin': Stream.fromIterable([
+        Uint8List.fromList([3, 4]),
+      ]),
     };
 
     await fs.writeFilesStream(files);
 
-    expect(await fs.readFile('$testRoot/stream_bulk_1.bin'), equals(Uint8List.fromList([1, 2])));
-    expect(await fs.readFile('$testRoot/stream_bulk_2.bin'), equals(Uint8List.fromList([3, 4])));
+    expect(
+      await fs.readFile('$testRoot/stream_bulk_1.bin'),
+      equals(Uint8List.fromList([1, 2])),
+    );
+    expect(
+      await fs.readFile('$testRoot/stream_bulk_2.bin'),
+      equals(Uint8List.fromList([3, 4])),
+    );
   });
 
   // ── Exception hierarchy ───────────────────────────────────────────────
 
-  testWidgets('readFile throws FileNotFoundException for missing file', (tester) async {
+  testWidgets('readFile throws FileNotFoundException for missing file', (
+    tester,
+  ) async {
     await expectLater(
       () => fs.readFile('$testRoot/nonexistent.bin'),
       throwsA(isA<FileNotFoundException>()),
     );
   });
 
-  testWidgets('copyFile throws FileNotFoundException for missing source', (tester) async {
+  testWidgets('copyFile throws FileNotFoundException for missing source', (
+    tester,
+  ) async {
     await expectLater(
       () => fs.copyFile('$testRoot/nonexistent.bin', '$testRoot/dest.bin'),
       throwsA(isA<FileNotFoundException>()),
     );
   });
 
-  testWidgets('readFiles throws MultiException on missing file', (tester) async {
+  testWidgets('readFiles throws MultiException on missing file', (
+    tester,
+  ) async {
     await fs.writeFile('$testRoot/multi_valid.bin', Uint8List.fromList([1]));
 
     await expectLater(
-      () => fs.readFiles(['$testRoot/multi_valid.bin', '$testRoot/multi_missing.bin']),
+      () => fs.readFiles([
+        '$testRoot/multi_valid.bin',
+        '$testRoot/multi_missing.bin',
+      ]),
       throwsA(isA<MultiException>()),
     );
   });
@@ -293,131 +377,273 @@ void main() {
 
     group('Overwrite protection', () {
       testWidgets('writeFile defaults to overwrite: false', (tester) async {
-        await fs.writeFile('$testRoot/ow_default.bin', Uint8List.fromList([1, 2, 3]));
+        await fs.writeFile(
+          '$testRoot/ow_default.bin',
+          Uint8List.fromList([1, 2, 3]),
+        );
 
         await expectLater(
-          () => fs.writeFile('$testRoot/ow_default.bin', Uint8List.fromList([4, 5, 6])),
+          () => fs.writeFile(
+            '$testRoot/ow_default.bin',
+            Uint8List.fromList([4, 5, 6]),
+          ),
           throwsA(isA<FileAlreadyExistsException>()),
         );
       });
 
-      testWidgets('writeFile with overwrite: true overwrites existing file', (tester) async {
-        await fs.writeFile('$testRoot/ow_true.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.writeFile('$testRoot/ow_true.bin', Uint8List.fromList([4, 5, 6]), overwrite: true);
-
-        expect(await fs.readFile('$testRoot/ow_true.bin'), equals(Uint8List.fromList([4, 5, 6])));
-      });
-
-      testWidgets('writeFile with overwrite: false succeeds on new file', (tester) async {
-        await fs.writeFile('$testRoot/ow_new.bin', Uint8List.fromList([1, 2, 3]), overwrite: false);
-
-        expect(await fs.readFile('$testRoot/ow_new.bin'), equals(Uint8List.fromList([1, 2, 3])));
-      });
-
-      testWidgets('writeFileStream with overwrite: true overwrites existing file', (tester) async {
-        await fs.writeFile('$testRoot/sow_true.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.writeFileStream(
-          '$testRoot/sow_true.bin',
-          Stream.fromIterable([Uint8List.fromList([4, 5, 6])]),
+      testWidgets('writeFile with overwrite: true overwrites existing file', (
+        tester,
+      ) async {
+        await fs.writeFile(
+          '$testRoot/ow_true.bin',
+          Uint8List.fromList([1, 2, 3]),
+        );
+        await fs.writeFile(
+          '$testRoot/ow_true.bin',
+          Uint8List.fromList([4, 5, 6]),
           overwrite: true,
         );
 
-        expect(await fs.readFile('$testRoot/sow_true.bin'), equals(Uint8List.fromList([4, 5, 6])));
+        expect(
+          await fs.readFile('$testRoot/ow_true.bin'),
+          equals(Uint8List.fromList([4, 5, 6])),
+        );
       });
 
-      testWidgets('writeFileStream with overwrite: false succeeds on new file', (tester) async {
-        await fs.writeFileStream(
-          '$testRoot/sow_new.bin',
-          Stream.fromIterable([Uint8List.fromList([1, 2, 3])]),
+      testWidgets('writeFile with overwrite: false succeeds on new file', (
+        tester,
+      ) async {
+        await fs.writeFile(
+          '$testRoot/ow_new.bin',
+          Uint8List.fromList([1, 2, 3]),
           overwrite: false,
         );
 
-        expect(await fs.readFile('$testRoot/sow_new.bin'), equals(Uint8List.fromList([1, 2, 3])));
-      });
-
-      testWidgets('copyFile with overwrite: false throws FileAlreadyExistsException', (tester) async {
-        await fs.writeFile('$testRoot/cp_ow_src.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.writeFile('$testRoot/cp_ow_dst.bin', Uint8List.fromList([4, 5, 6]));
-
-        await expectLater(
-          () => fs.copyFile('$testRoot/cp_ow_src.bin', '$testRoot/cp_ow_dst.bin', overwrite: false),
-          throwsA(isA<FileAlreadyExistsException>()),
+        expect(
+          await fs.readFile('$testRoot/ow_new.bin'),
+          equals(Uint8List.fromList([1, 2, 3])),
         );
-        expect(await fs.readFile('$testRoot/cp_ow_dst.bin'), equals(Uint8List.fromList([4, 5, 6])));
       });
 
-      testWidgets('copyFile with overwrite: false succeeds when dest does not exist', (tester) async {
-        final bytes = Uint8List.fromList([1, 2, 3]);
-        await fs.writeFile('$testRoot/cp_ow_new_src.bin', bytes);
+      testWidgets(
+        'writeFileStream with overwrite: true overwrites existing file',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/sow_true.bin',
+            Uint8List.fromList([1, 2, 3]),
+          );
+          await fs.writeFileStream(
+            '$testRoot/sow_true.bin',
+            Stream.fromIterable([
+              Uint8List.fromList([4, 5, 6]),
+            ]),
+            overwrite: true,
+          );
 
-        await fs.copyFile('$testRoot/cp_ow_new_src.bin', '$testRoot/cp_ow_new_dst.bin', overwrite: false);
-        expect(await fs.readFile('$testRoot/cp_ow_new_dst.bin'), equals(bytes));
-      });
+          expect(
+            await fs.readFile('$testRoot/sow_true.bin'),
+            equals(Uint8List.fromList([4, 5, 6])),
+          );
+        },
+      );
 
-      testWidgets('moveFile with overwrite: false throws FileAlreadyExistsException', (tester) async {
-        await fs.writeFile('$testRoot/mv_ow_src.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.writeFile('$testRoot/mv_ow_dst.bin', Uint8List.fromList([4, 5, 6]));
+      testWidgets(
+        'writeFileStream with overwrite: false succeeds on new file',
+        (tester) async {
+          await fs.writeFileStream(
+            '$testRoot/sow_new.bin',
+            Stream.fromIterable([
+              Uint8List.fromList([1, 2, 3]),
+            ]),
+            overwrite: false,
+          );
 
-        await expectLater(
-          () => fs.moveFile('$testRoot/mv_ow_src.bin', '$testRoot/mv_ow_dst.bin', overwrite: false),
-          throwsA(isA<FileAlreadyExistsException>()),
-        );
-        expect(await fs.fileExists('$testRoot/mv_ow_src.bin'), isTrue);
-        expect(await fs.readFile('$testRoot/mv_ow_dst.bin'), equals(Uint8List.fromList([4, 5, 6])));
-      });
+          expect(
+            await fs.readFile('$testRoot/sow_new.bin'),
+            equals(Uint8List.fromList([1, 2, 3])),
+          );
+        },
+      );
 
-      testWidgets('renameFile with overwrite: false throws FileAlreadyExistsException', (tester) async {
-        await fs.writeFile('$testRoot/rn_ow_old.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.writeFile('$testRoot/rn_ow_new.bin', Uint8List.fromList([4, 5, 6]));
+      testWidgets(
+        'copyFile with overwrite: false throws FileAlreadyExistsException',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/cp_ow_src.bin',
+            Uint8List.fromList([1, 2, 3]),
+          );
+          await fs.writeFile(
+            '$testRoot/cp_ow_dst.bin',
+            Uint8List.fromList([4, 5, 6]),
+          );
 
-        await expectLater(
-          () => fs.renameFile('$testRoot/rn_ow_old.bin', '$testRoot/rn_ow_new.bin', overwrite: false),
-          throwsA(isA<FileAlreadyExistsException>()),
-        );
-        expect(await fs.fileExists('$testRoot/rn_ow_old.bin'), isTrue);
-        expect(await fs.readFile('$testRoot/rn_ow_new.bin'), equals(Uint8List.fromList([4, 5, 6])));
-      });
+          await expectLater(
+            () => fs.copyFile(
+              '$testRoot/cp_ow_src.bin',
+              '$testRoot/cp_ow_dst.bin',
+              overwrite: false,
+            ),
+            throwsA(isA<FileAlreadyExistsException>()),
+          );
+          expect(
+            await fs.readFile('$testRoot/cp_ow_dst.bin'),
+            equals(Uint8List.fromList([4, 5, 6])),
+          );
+        },
+      );
+
+      testWidgets(
+        'copyFile with overwrite: false succeeds when dest does not exist',
+        (tester) async {
+          final bytes = Uint8List.fromList([1, 2, 3]);
+          await fs.writeFile('$testRoot/cp_ow_new_src.bin', bytes);
+
+          await fs.copyFile(
+            '$testRoot/cp_ow_new_src.bin',
+            '$testRoot/cp_ow_new_dst.bin',
+            overwrite: false,
+          );
+          expect(
+            await fs.readFile('$testRoot/cp_ow_new_dst.bin'),
+            equals(bytes),
+          );
+        },
+      );
+
+      testWidgets(
+        'moveFile with overwrite: false throws FileAlreadyExistsException',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/mv_ow_src.bin',
+            Uint8List.fromList([1, 2, 3]),
+          );
+          await fs.writeFile(
+            '$testRoot/mv_ow_dst.bin',
+            Uint8List.fromList([4, 5, 6]),
+          );
+
+          await expectLater(
+            () => fs.moveFile(
+              '$testRoot/mv_ow_src.bin',
+              '$testRoot/mv_ow_dst.bin',
+              overwrite: false,
+            ),
+            throwsA(isA<FileAlreadyExistsException>()),
+          );
+          expect(await fs.fileExists('$testRoot/mv_ow_src.bin'), isTrue);
+          expect(
+            await fs.readFile('$testRoot/mv_ow_dst.bin'),
+            equals(Uint8List.fromList([4, 5, 6])),
+          );
+        },
+      );
+
+      testWidgets(
+        'renameFile with overwrite: false throws FileAlreadyExistsException',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/rn_ow_old.bin',
+            Uint8List.fromList([1, 2, 3]),
+          );
+          await fs.writeFile(
+            '$testRoot/rn_ow_new.bin',
+            Uint8List.fromList([4, 5, 6]),
+          );
+
+          await expectLater(
+            () => fs.renameFile(
+              '$testRoot/rn_ow_old.bin',
+              '$testRoot/rn_ow_new.bin',
+              overwrite: false,
+            ),
+            throwsA(isA<FileAlreadyExistsException>()),
+          );
+          expect(await fs.fileExists('$testRoot/rn_ow_old.bin'), isTrue);
+          expect(
+            await fs.readFile('$testRoot/rn_ow_new.bin'),
+            equals(Uint8List.fromList([4, 5, 6])),
+          );
+        },
+      );
     });
 
     // ── Append operations ───────────────────────────────────────────────
 
     group('Append operations', () {
-      testWidgets('appendFile creates file when it does not exist', (tester) async {
-        await fs.appendFile('$testRoot/append_new.bin', Uint8List.fromList([1, 2, 3]));
+      testWidgets('appendFile creates file when it does not exist', (
+        tester,
+      ) async {
+        await fs.appendFile(
+          '$testRoot/append_new.bin',
+          Uint8List.fromList([1, 2, 3]),
+        );
 
-        expect(await fs.readFile('$testRoot/append_new.bin'), equals(Uint8List.fromList([1, 2, 3])));
+        expect(
+          await fs.readFile('$testRoot/append_new.bin'),
+          equals(Uint8List.fromList([1, 2, 3])),
+        );
       });
 
       testWidgets('appendFile appends to existing file', (tester) async {
-        await fs.writeFile('$testRoot/append_exist.bin', Uint8List.fromList([1, 2, 3]));
-        await fs.appendFile('$testRoot/append_exist.bin', Uint8List.fromList([4, 5, 6]));
+        await fs.writeFile(
+          '$testRoot/append_exist.bin',
+          Uint8List.fromList([1, 2, 3]),
+        );
+        await fs.appendFile(
+          '$testRoot/append_exist.bin',
+          Uint8List.fromList([4, 5, 6]),
+        );
 
-        expect(await fs.readFile('$testRoot/append_exist.bin'), equals(Uint8List.fromList([1, 2, 3, 4, 5, 6])));
+        expect(
+          await fs.readFile('$testRoot/append_exist.bin'),
+          equals(Uint8List.fromList([1, 2, 3, 4, 5, 6])),
+        );
       });
 
       testWidgets('appendFile creates parent directories', (tester) async {
-        await fs.appendFile('$testRoot/append_nested/sub/file.bin', Uint8List.fromList([10, 20]));
-
-        expect(await fs.readFile('$testRoot/append_nested/sub/file.bin'), equals(Uint8List.fromList([10, 20])));
-      });
-
-      testWidgets('appendFileStream creates file when it does not exist', (tester) async {
-        await fs.appendFileStream(
-          '$testRoot/append_stream_new.bin',
-          Stream.fromIterable([Uint8List.fromList([1, 2, 3])]),
+        await fs.appendFile(
+          '$testRoot/append_nested/sub/file.bin',
+          Uint8List.fromList([10, 20]),
         );
 
-        expect(await fs.readFile('$testRoot/append_stream_new.bin'), equals(Uint8List.fromList([1, 2, 3])));
+        expect(
+          await fs.readFile('$testRoot/append_nested/sub/file.bin'),
+          equals(Uint8List.fromList([10, 20])),
+        );
+      });
+
+      testWidgets('appendFileStream creates file when it does not exist', (
+        tester,
+      ) async {
+        await fs.appendFileStream(
+          '$testRoot/append_stream_new.bin',
+          Stream.fromIterable([
+            Uint8List.fromList([1, 2, 3]),
+          ]),
+        );
+
+        expect(
+          await fs.readFile('$testRoot/append_stream_new.bin'),
+          equals(Uint8List.fromList([1, 2, 3])),
+        );
       });
 
       testWidgets('appendFileStream appends to existing file', (tester) async {
-        await fs.writeFile('$testRoot/append_stream_exist.bin', Uint8List.fromList([1, 2, 3]));
+        await fs.writeFile(
+          '$testRoot/append_stream_exist.bin',
+          Uint8List.fromList([1, 2, 3]),
+        );
         await fs.appendFileStream(
           '$testRoot/append_stream_exist.bin',
-          Stream.fromIterable([Uint8List.fromList([4, 5, 6])]),
+          Stream.fromIterable([
+            Uint8List.fromList([4, 5, 6]),
+          ]),
         );
 
-        expect(await fs.readFile('$testRoot/append_stream_exist.bin'), equals(Uint8List.fromList([1, 2, 3, 4, 5, 6])));
+        expect(
+          await fs.readFile('$testRoot/append_stream_exist.bin'),
+          equals(Uint8List.fromList([1, 2, 3, 4, 5, 6])),
+        );
       });
 
       testWidgets('appendFile serializes on same path', (tester) async {
@@ -426,13 +652,12 @@ void main() {
         final gate = Completer<void>();
         var streamCompleted = false;
 
-        final f1 = fs.appendFileStream(
-          '$testRoot/append_serial.bin',
-          () async* {
-            await gate.future;
-            yield Uint8List.fromList([1, 2, 3]);
-          }(),
-        ).then((_) => streamCompleted = true);
+        final f1 = fs
+            .appendFileStream('$testRoot/append_serial.bin', () async* {
+              await gate.future;
+              yield Uint8List.fromList([1, 2, 3]);
+            }())
+            .then((_) => streamCompleted = true);
 
         final f2 = fs.readFile('$testRoot/append_serial.bin').then((bytes) {
           expect(streamCompleted, isTrue);
@@ -447,38 +672,59 @@ void main() {
     // ── File metadata error paths ───────────────────────────────────────
 
     group('File metadata', () {
-      testWidgets('getLastModified throws FileNotFoundException for missing file', (tester) async {
-        await expectLater(
-          () => fs.getLastModified('$testRoot/no_such_file.bin'),
-          throwsA(isA<FileNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'getLastModified throws FileNotFoundException for missing file',
+        (tester) async {
+          await expectLater(
+            () => fs.getLastModified('$testRoot/no_such_file.bin'),
+            throwsA(isA<FileNotFoundException>()),
+          );
+        },
+      );
     });
 
     // ── Rename error paths ──────────────────────────────────────────────
 
     group('Rename error paths', () {
-      testWidgets('renameFile throws FileNotFoundException for missing source', (tester) async {
-        await expectLater(
-          () => fs.renameFile('$testRoot/no_such.bin', '$testRoot/dest.bin'),
-          throwsA(isA<FileNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'renameFile throws FileNotFoundException for missing source',
+        (tester) async {
+          await expectLater(
+            () => fs.renameFile('$testRoot/no_such.bin', '$testRoot/dest.bin'),
+            throwsA(isA<FileNotFoundException>()),
+          );
+        },
+      );
 
-      testWidgets('renameDirectory throws DirectoryNotFoundException for missing source', (tester) async {
-        await expectLater(
-          () => fs.renameDirectory('$testRoot/no_such_dir', '$testRoot/dest_dir'),
-          throwsA(isA<DirectoryNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'renameDirectory throws DirectoryNotFoundException for missing source',
+        (tester) async {
+          await expectLater(
+            () => fs.renameDirectory(
+              '$testRoot/no_such_dir',
+              '$testRoot/dest_dir',
+            ),
+            throwsA(isA<DirectoryNotFoundException>()),
+          );
+        },
+      );
 
-      testWidgets('copyFile cleans up partial destination on source-not-found error', (tester) async {
-        await expectLater(
-          () => fs.copyFile('$testRoot/nonexistent_source.bin', '$testRoot/copy_partial_dest.bin'),
-          throwsA(isA<FileNotFoundException>()),
-        );
-        expect(await fs.fileExists('$testRoot/copy_partial_dest.bin'), isFalse);
-      });
+      testWidgets(
+        'copyFile cleans up partial destination on source-not-found error',
+        (tester) async {
+          await expectLater(
+            () => fs.copyFile(
+              '$testRoot/nonexistent_source.bin',
+              '$testRoot/copy_partial_dest.bin',
+            ),
+            throwsA(isA<FileNotFoundException>()),
+          );
+          expect(
+            await fs.fileExists('$testRoot/copy_partial_dest.bin'),
+            isFalse,
+          );
+        },
+      );
     });
 
     // ── Bulk operations (atomic) ────────────────────────────────────────
@@ -487,7 +733,9 @@ void main() {
       testWidgets('parallel bulk write with maxConcurrency', (tester) async {
         final files = <String, Uint8List>{};
         for (var i = 0; i < 20; i++) {
-          files['$testRoot/par_w_$i.bin'] = Uint8List.fromList(List.generate(10, (j) => i + j));
+          files['$testRoot/par_w_$i.bin'] = Uint8List.fromList(
+            List.generate(10, (j) => i + j),
+          );
         }
 
         await fs.writeFiles(files, maxConcurrency: 5);
@@ -506,7 +754,10 @@ void main() {
           await fs.writeFile(path, files[path]!);
         }
 
-        final result = await fs.readFiles(files.keys.toList(), maxConcurrency: 5);
+        final result = await fs.readFiles(
+          files.keys.toList(),
+          maxConcurrency: 5,
+        );
 
         expect(result.length, equals(20));
         for (final entry in files.entries) {
@@ -514,25 +765,27 @@ void main() {
         }
       });
 
-      testWidgets('CancellationToken prevents new tasks from starting', (tester) async {
+      testWidgets('CancellationToken prevents new tasks from starting', (
+        tester,
+      ) async {
         final token = CancellationToken();
         token.cancel();
 
         await expectLater(
-          () => fs.writeFiles(
-            {
-              '$testRoot/cancel_1.bin': Uint8List.fromList([1]),
-              '$testRoot/cancel_2.bin': Uint8List.fromList([2]),
-            },
-            cancellationToken: token,
-          ),
+          () => fs.writeFiles({
+            '$testRoot/cancel_1.bin': Uint8List.fromList([1]),
+            '$testRoot/cancel_2.bin': Uint8List.fromList([2]),
+          }, cancellationToken: token),
           throwsA(isA<OperationCancelledException>()),
         );
       });
 
       testWidgets('readFiles with CancellationToken', (tester) async {
         for (var i = 0; i < 5; i++) {
-          await fs.writeFile('$testRoot/cancel_read_$i.bin', Uint8List.fromList([i]));
+          await fs.writeFile(
+            '$testRoot/cancel_read_$i.bin',
+            Uint8List.fromList([i]),
+          );
         }
 
         final token = CancellationToken();
@@ -547,42 +800,68 @@ void main() {
         );
       });
 
-      testWidgets('readFiles with onError omits failed file and calls callback', (tester) async {
-        await fs.writeFile('$testRoot/onerror_valid.bin', Uint8List.fromList([1, 2, 3]));
+      testWidgets(
+        'readFiles with onError omits failed file and calls callback',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/onerror_valid.bin',
+            Uint8List.fromList([1, 2, 3]),
+          );
 
-        final errors = <String, Object>{};
-        final result = await fs.readFiles(
-          ['$testRoot/onerror_valid.bin', '$testRoot/onerror_missing.bin'],
-          onError: (path, error) => errors[path] = error,
-        );
+          final errors = <String, Object>{};
+          final result = await fs.readFiles([
+            '$testRoot/onerror_valid.bin',
+            '$testRoot/onerror_missing.bin',
+          ], onError: (path, error) => errors[path] = error);
 
-        expect(result.length, equals(1));
-        expect(result['$testRoot/onerror_valid.bin'], equals(Uint8List.fromList([1, 2, 3])));
-        expect(errors.length, equals(1));
-        expect(errors['$testRoot/onerror_missing.bin'], isA<FileNotFoundException>());
-      });
+          expect(result.length, equals(1));
+          expect(
+            result['$testRoot/onerror_valid.bin'],
+            equals(Uint8List.fromList([1, 2, 3])),
+          );
+          expect(errors.length, equals(1));
+          expect(
+            errors['$testRoot/onerror_missing.bin'],
+            isA<FileNotFoundException>(),
+          );
+        },
+      );
 
-      testWidgets('readFiles with onError and all files failing returns empty map', (tester) async {
-        final errors = <String, Object>{};
-        final result = await fs.readFiles(
-          ['$testRoot/missing_a.bin', '$testRoot/missing_b.bin'],
-          onError: (path, error) => errors[path] = error,
-        );
+      testWidgets(
+        'readFiles with onError and all files failing returns empty map',
+        (tester) async {
+          final errors = <String, Object>{};
+          final result = await fs.readFiles([
+            '$testRoot/missing_a.bin',
+            '$testRoot/missing_b.bin',
+          ], onError: (path, error) => errors[path] = error);
 
-        expect(result, isEmpty);
-        expect(errors.length, equals(2));
-      });
+          expect(result, isEmpty);
+          expect(errors.length, equals(2));
+        },
+      );
 
-      testWidgets('readFiles without onError throws MultiException on missing file', (tester) async {
-        await fs.writeFile('$testRoot/onerror_compat.bin', Uint8List.fromList([1]));
+      testWidgets(
+        'readFiles without onError throws MultiException on missing file',
+        (tester) async {
+          await fs.writeFile(
+            '$testRoot/onerror_compat.bin',
+            Uint8List.fromList([1]),
+          );
 
-        await expectLater(
-          () => fs.readFiles(['$testRoot/onerror_compat.bin', '$testRoot/onerror_compat_missing.bin']),
-          throwsA(isA<MultiException>()),
-        );
-      });
+          await expectLater(
+            () => fs.readFiles([
+              '$testRoot/onerror_compat.bin',
+              '$testRoot/onerror_compat_missing.bin',
+            ]),
+            throwsA(isA<MultiException>()),
+          );
+        },
+      );
 
-      testWidgets('writeFiles overwrites existing files (atomic snapshot)', (tester) async {
+      testWidgets('writeFiles overwrites existing files (atomic snapshot)', (
+        tester,
+      ) async {
         await fs.writeFiles({
           '$testRoot/dup_bulk.bin': Uint8List.fromList([1, 2, 3]),
         });
@@ -599,7 +878,9 @@ void main() {
         await fs.writeFiles({});
       });
 
-      testWidgets('readFiles with empty list returns empty map', (tester) async {
+      testWidgets('readFiles with empty list returns empty map', (
+        tester,
+      ) async {
         final result = await fs.readFiles([]);
         expect(result, isEmpty);
       });
@@ -608,46 +889,88 @@ void main() {
     // ── Directory operations ────────────────────────────────────────────
 
     group('Directory operations', () {
-      testWidgets('listDirectory with recursive: true returns all nested entries with types', (tester) async {
-        await fs.createDirectory('$testRoot/list_rec/sub1');
-        await fs.createDirectory('$testRoot/list_rec/sub2');
-        await fs.writeFile('$testRoot/list_rec/a.bin', Uint8List.fromList([1]));
-        await fs.writeFile('$testRoot/list_rec/sub1/b.bin', Uint8List.fromList([2]));
-        await fs.writeFile('$testRoot/list_rec/sub2/c.bin', Uint8List.fromList([3]));
+      testWidgets(
+        'listDirectory with recursive: true returns all nested entries with types',
+        (tester) async {
+          await fs.createDirectory('$testRoot/list_rec/sub1');
+          await fs.createDirectory('$testRoot/list_rec/sub2');
+          await fs.writeFile(
+            '$testRoot/list_rec/a.bin',
+            Uint8List.fromList([1]),
+          );
+          await fs.writeFile(
+            '$testRoot/list_rec/sub1/b.bin',
+            Uint8List.fromList([2]),
+          );
+          await fs.writeFile(
+            '$testRoot/list_rec/sub2/c.bin',
+            Uint8List.fromList([3]),
+          );
 
-        final entries = await fs.listDirectory('$testRoot/list_rec', recursive: true);
-        final names = entries.map((e) => e.path.split('/').last).toList()..sort();
+          final entries = await fs.listDirectory(
+            '$testRoot/list_rec',
+            recursive: true,
+          );
+          final names = entries.map((e) => e.path.split('/').last).toList()
+            ..sort();
 
-        expect(names, containsAll(['a.bin', 'b.bin', 'c.bin', 'sub1', 'sub2']));
+          expect(
+            names,
+            containsAll(['a.bin', 'b.bin', 'c.bin', 'sub1', 'sub2']),
+          );
 
-        final dirEntries = entries.where((e) => e.type == FileSystemEntityType.directory).toList();
-        final fileEntries = entries.where((e) => e.type == FileSystemEntityType.file).toList();
-        expect(dirEntries.length, equals(2));
-        expect(fileEntries.length, equals(3));
-      });
+          final dirEntries = entries
+              .where((e) => e.type == FileSystemEntityType.directory)
+              .toList();
+          final fileEntries = entries
+              .where((e) => e.type == FileSystemEntityType.file)
+              .toList();
+          expect(dirEntries.length, equals(2));
+          expect(fileEntries.length, equals(3));
+        },
+      );
 
-      testWidgets('listDirectory shallow vs recursive comparison', (tester) async {
+      testWidgets('listDirectory shallow vs recursive comparison', (
+        tester,
+      ) async {
         await fs.createDirectory('$testRoot/list_cmp/sub');
         await fs.writeFile('$testRoot/list_cmp/a.bin', Uint8List.fromList([1]));
-        await fs.writeFile('$testRoot/list_cmp/sub/b.bin', Uint8List.fromList([2]));
+        await fs.writeFile(
+          '$testRoot/list_cmp/sub/b.bin',
+          Uint8List.fromList([2]),
+        );
 
         final shallow = await fs.listDirectory('$testRoot/list_cmp');
-        final shallowNames = shallow.map((e) => e.path.split('/').last).toList()..sort();
+        final shallowNames = shallow.map((e) => e.path.split('/').last).toList()
+          ..sort();
         expect(shallowNames, equals(['a.bin', 'sub']));
 
-        final recursive = await fs.listDirectory('$testRoot/list_cmp', recursive: true);
-        final recursiveNames = recursive.map((e) => e.path.split('/').last).toList()..sort();
+        final recursive = await fs.listDirectory(
+          '$testRoot/list_cmp',
+          recursive: true,
+        );
+        final recursiveNames =
+            recursive.map((e) => e.path.split('/').last).toList()..sort();
         expect(recursiveNames, containsAll(['a.bin', 'b.bin', 'sub']));
       });
 
-      testWidgets('listDirectory verifies FileSystemEntityType per entry', (tester) async {
+      testWidgets('listDirectory verifies FileSystemEntityType per entry', (
+        tester,
+      ) async {
         await fs.createDirectory('$testRoot/list_types/subdir');
-        await fs.writeFile('$testRoot/list_types/file.bin', Uint8List.fromList([1]));
+        await fs.writeFile(
+          '$testRoot/list_types/file.bin',
+          Uint8List.fromList([1]),
+        );
 
         final entries = await fs.listDirectory('$testRoot/list_types');
 
-        final fileEntry = entries.firstWhere((e) => e.path.split('/').last == 'file.bin');
-        final dirEntry = entries.firstWhere((e) => e.path.split('/').last == 'subdir');
+        final fileEntry = entries.firstWhere(
+          (e) => e.path.split('/').last == 'file.bin',
+        );
+        final dirEntry = entries.firstWhere(
+          (e) => e.path.split('/').last == 'subdir',
+        );
 
         expect(fileEntry.type, equals(FileSystemEntityType.file));
         expect(dirEntry.type, equals(FileSystemEntityType.directory));
@@ -656,72 +979,144 @@ void main() {
       testWidgets('deleteDirectory recursive removes tree', (tester) async {
         await fs.createDirectory('$testRoot/del_rec/sub');
         await fs.writeFile('$testRoot/del_rec/a.bin', Uint8List.fromList([1]));
-        await fs.writeFile('$testRoot/del_rec/sub/b.bin', Uint8List.fromList([2]));
+        await fs.writeFile(
+          '$testRoot/del_rec/sub/b.bin',
+          Uint8List.fromList([2]),
+        );
 
         await fs.deleteDirectory('$testRoot/del_rec', recursive: true);
         expect(await fs.directoryExists('$testRoot/del_rec'), isFalse);
       });
 
-      testWidgets('copyDirectory copies all files preserving structure', (tester) async {
+      testWidgets('copyDirectory copies all files preserving structure', (
+        tester,
+      ) async {
         await fs.createDirectory('$testRoot/cpdir_src/sub');
-        await fs.writeFile('$testRoot/cpdir_src/a.bin', Uint8List.fromList([1, 2]));
-        await fs.writeFile('$testRoot/cpdir_src/sub/b.bin', Uint8List.fromList([3, 4]));
+        await fs.writeFile(
+          '$testRoot/cpdir_src/a.bin',
+          Uint8List.fromList([1, 2]),
+        );
+        await fs.writeFile(
+          '$testRoot/cpdir_src/sub/b.bin',
+          Uint8List.fromList([3, 4]),
+        );
 
         await fs.copyDirectory('$testRoot/cpdir_src', '$testRoot/cpdir_dst');
 
-        expect(await fs.readFile('$testRoot/cpdir_dst/a.bin'), equals(Uint8List.fromList([1, 2])));
-        expect(await fs.readFile('$testRoot/cpdir_dst/sub/b.bin'), equals(Uint8List.fromList([3, 4])));
+        expect(
+          await fs.readFile('$testRoot/cpdir_dst/a.bin'),
+          equals(Uint8List.fromList([1, 2])),
+        );
+        expect(
+          await fs.readFile('$testRoot/cpdir_dst/sub/b.bin'),
+          equals(Uint8List.fromList([3, 4])),
+        );
         expect(await fs.directoryExists('$testRoot/cpdir_src'), isTrue);
       });
 
-      testWidgets('copyDirectory is a merge — preserves non-conflicting dest files', (tester) async {
-        await fs.createDirectory('$testRoot/cpdir_merge_src');
-        await fs.createDirectory('$testRoot/cpdir_merge_dst');
-        await fs.writeFile('$testRoot/cpdir_merge_src/new.bin', Uint8List.fromList([1]));
-        await fs.writeFile('$testRoot/cpdir_merge_dst/existing.bin', Uint8List.fromList([2]));
+      testWidgets(
+        'copyDirectory is a merge — preserves non-conflicting dest files',
+        (tester) async {
+          await fs.createDirectory('$testRoot/cpdir_merge_src');
+          await fs.createDirectory('$testRoot/cpdir_merge_dst');
+          await fs.writeFile(
+            '$testRoot/cpdir_merge_src/new.bin',
+            Uint8List.fromList([1]),
+          );
+          await fs.writeFile(
+            '$testRoot/cpdir_merge_dst/existing.bin',
+            Uint8List.fromList([2]),
+          );
 
-        await fs.copyDirectory('$testRoot/cpdir_merge_src', '$testRoot/cpdir_merge_dst');
+          await fs.copyDirectory(
+            '$testRoot/cpdir_merge_src',
+            '$testRoot/cpdir_merge_dst',
+          );
 
-        expect(await fs.readFile('$testRoot/cpdir_merge_dst/new.bin'), equals(Uint8List.fromList([1])));
-        expect(await fs.readFile('$testRoot/cpdir_merge_dst/existing.bin'), equals(Uint8List.fromList([2])));
-      });
+          expect(
+            await fs.readFile('$testRoot/cpdir_merge_dst/new.bin'),
+            equals(Uint8List.fromList([1])),
+          );
+          expect(
+            await fs.readFile('$testRoot/cpdir_merge_dst/existing.bin'),
+            equals(Uint8List.fromList([2])),
+          );
+        },
+      );
 
-      testWidgets('copyDirectory with overwrite: true replaces conflicting files', (tester) async {
-        await fs.createDirectory('$testRoot/cpdir_ow_src');
-        await fs.createDirectory('$testRoot/cpdir_ow_dst');
-        await fs.writeFile('$testRoot/cpdir_ow_src/file.bin', Uint8List.fromList([10, 20]));
-        await fs.writeFile('$testRoot/cpdir_ow_dst/file.bin', Uint8List.fromList([30, 40]));
+      testWidgets(
+        'copyDirectory with overwrite: true replaces conflicting files',
+        (tester) async {
+          await fs.createDirectory('$testRoot/cpdir_ow_src');
+          await fs.createDirectory('$testRoot/cpdir_ow_dst');
+          await fs.writeFile(
+            '$testRoot/cpdir_ow_src/file.bin',
+            Uint8List.fromList([10, 20]),
+          );
+          await fs.writeFile(
+            '$testRoot/cpdir_ow_dst/file.bin',
+            Uint8List.fromList([30, 40]),
+          );
 
-        await fs.copyDirectory('$testRoot/cpdir_ow_src', '$testRoot/cpdir_ow_dst', overwrite: true);
+          await fs.copyDirectory(
+            '$testRoot/cpdir_ow_src',
+            '$testRoot/cpdir_ow_dst',
+            overwrite: true,
+          );
 
-        expect(await fs.readFile('$testRoot/cpdir_ow_dst/file.bin'), equals(Uint8List.fromList([10, 20])));
-      });
+          expect(
+            await fs.readFile('$testRoot/cpdir_ow_dst/file.bin'),
+            equals(Uint8List.fromList([10, 20])),
+          );
+        },
+      );
 
-      testWidgets('copyDirectory with overwrite: false throws on conflict', (tester) async {
+      testWidgets('copyDirectory with overwrite: false throws on conflict', (
+        tester,
+      ) async {
         await fs.createDirectory('$testRoot/cpdir_noow_src');
         await fs.createDirectory('$testRoot/cpdir_noow_dst');
-        await fs.writeFile('$testRoot/cpdir_noow_src/file.bin', Uint8List.fromList([1]));
-        await fs.writeFile('$testRoot/cpdir_noow_dst/file.bin', Uint8List.fromList([2]));
+        await fs.writeFile(
+          '$testRoot/cpdir_noow_src/file.bin',
+          Uint8List.fromList([1]),
+        );
+        await fs.writeFile(
+          '$testRoot/cpdir_noow_dst/file.bin',
+          Uint8List.fromList([2]),
+        );
 
         await expectLater(
-          () => fs.copyDirectory('$testRoot/cpdir_noow_src', '$testRoot/cpdir_noow_dst', overwrite: false),
+          () => fs.copyDirectory(
+            '$testRoot/cpdir_noow_src',
+            '$testRoot/cpdir_noow_dst',
+            overwrite: false,
+          ),
           throwsA(isA<FileAlreadyExistsException>()),
         );
       });
 
-      testWidgets('copyDirectory throws DirectoryNotFoundException for missing source', (tester) async {
-        await expectLater(
-          () => fs.copyDirectory('$testRoot/no_such_dir', '$testRoot/cpdir_dst2'),
-          throwsA(isA<DirectoryNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'copyDirectory throws DirectoryNotFoundException for missing source',
+        (tester) async {
+          await expectLater(
+            () => fs.copyDirectory(
+              '$testRoot/no_such_dir',
+              '$testRoot/cpdir_dst2',
+            ),
+            throwsA(isA<DirectoryNotFoundException>()),
+          );
+        },
+      );
 
-      testWidgets('listDirectory throws DirectoryNotFoundException for missing directory', (tester) async {
-        await expectLater(
-          () => fs.listDirectory('$testRoot/no_such_list_dir'),
-          throwsA(isA<DirectoryNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'listDirectory throws DirectoryNotFoundException for missing directory',
+        (tester) async {
+          await expectLater(
+            () => fs.listDirectory('$testRoot/no_such_list_dir'),
+            throwsA(isA<DirectoryNotFoundException>()),
+          );
+        },
+      );
     });
 
     // ── readFileStream edge cases ───────────────────────────────────────
@@ -732,7 +1127,10 @@ void main() {
         await fs.writeFile('$testRoot/chunk_size.bin', bytes);
 
         final chunks = <Uint8List>[];
-        await for (final chunk in fs.readFileStream('$testRoot/chunk_size.bin', chunkSize: 100)) {
+        await for (final chunk in fs.readFileStream(
+          '$testRoot/chunk_size.bin',
+          chunkSize: 100,
+        )) {
           chunks.add(chunk);
         }
 
@@ -744,34 +1142,47 @@ void main() {
         expect(readBytes, equals(bytes));
       });
 
-      testWidgets('readFileStream with chunkSize larger than file produces single chunk', (tester) async {
-        final bytes = Uint8List.fromList(List.generate(50, (i) => i));
-        await fs.writeFile('$testRoot/chunk_big.bin', bytes);
+      testWidgets(
+        'readFileStream with chunkSize larger than file produces single chunk',
+        (tester) async {
+          final bytes = Uint8List.fromList(List.generate(50, (i) => i));
+          await fs.writeFile('$testRoot/chunk_big.bin', bytes);
 
-        final chunks = <Uint8List>[];
-        await for (final chunk in fs.readFileStream('$testRoot/chunk_big.bin', chunkSize: 65536)) {
-          chunks.add(chunk);
-        }
+          final chunks = <Uint8List>[];
+          await for (final chunk in fs.readFileStream(
+            '$testRoot/chunk_big.bin',
+            chunkSize: 65536,
+          )) {
+            chunks.add(chunk);
+          }
 
-        expect(chunks.length, equals(1));
-        expect(chunks[0], equals(bytes));
-      });
+          expect(chunks.length, equals(1));
+          expect(chunks[0], equals(bytes));
+        },
+      );
 
-      testWidgets('readFileStream throws FileNotFoundException for missing file', (tester) async {
-        await expectLater(
-          () async {
-            await for (final _ in fs.readFileStream('$testRoot/no_such_stream.bin')) {}
-          },
-          throwsA(isA<FileNotFoundException>()),
-        );
-      });
+      testWidgets(
+        'readFileStream throws FileNotFoundException for missing file',
+        (tester) async {
+          await expectLater(() async {
+            await for (final _ in fs.readFileStream(
+              '$testRoot/no_such_stream.bin',
+            )) {}
+          }, throwsA(isA<FileNotFoundException>()));
+        },
+      );
 
-      testWidgets('readFileStream respects backpressure from slow consumer', (tester) async {
+      testWidgets('readFileStream respects backpressure from slow consumer', (
+        tester,
+      ) async {
         final bytes = Uint8List.fromList(List.generate(1000, (i) => i % 256));
         await fs.writeFile('$testRoot/backpressure.bin', bytes);
 
         final chunks = <Uint8List>[];
-        await for (final chunk in fs.readFileStream('$testRoot/backpressure.bin', chunkSize: 100)) {
+        await for (final chunk in fs.readFileStream(
+          '$testRoot/backpressure.bin',
+          chunkSize: 100,
+        )) {
           await Future.delayed(const Duration(milliseconds: 10));
           chunks.add(chunk);
         }
@@ -786,9 +1197,11 @@ void main() {
         await fs.writeFile('$testRoot/stream_cancel.bin', bytes);
 
         var chunksReceived = 0;
-        final subscription = fs.readFileStream('$testRoot/stream_cancel.bin').listen((chunk) {
-          chunksReceived++;
-        });
+        final subscription = fs
+            .readFileStream('$testRoot/stream_cancel.bin')
+            .listen((chunk) {
+              chunksReceived++;
+            });
 
         await Future.delayed(const Duration(milliseconds: 50));
         await subscription.cancel();
@@ -800,21 +1213,46 @@ void main() {
     // ── Exception hierarchy ─────────────────────────────────────────────
 
     group('Exception hierarchy', () {
-      testWidgets('all custom exceptions implement DbasFileSystemException', (tester) async {
-        expect(const FileNotFoundException('x'), isA<DbasFileSystemException>());
-        expect(const DirectoryNotFoundException('x'), isA<DbasFileSystemException>());
-        expect(const FileAlreadyExistsException('x'), isA<DbasFileSystemException>());
-        expect(const DirectoryNotEmptyException('x'), isA<DbasFileSystemException>());
-        expect(const PermissionDeniedException('x'), isA<DbasFileSystemException>());
-        expect(const OperationCancelledException(), isA<DbasFileSystemException>());
+      testWidgets('all custom exceptions implement DbasFileSystemException', (
+        tester,
+      ) async {
+        expect(
+          const FileNotFoundException('x'),
+          isA<DbasFileSystemException>(),
+        );
+        expect(
+          const DirectoryNotFoundException('x'),
+          isA<DbasFileSystemException>(),
+        );
+        expect(
+          const FileAlreadyExistsException('x'),
+          isA<DbasFileSystemException>(),
+        );
+        expect(
+          const DirectoryNotEmptyException('x'),
+          isA<DbasFileSystemException>(),
+        );
+        expect(
+          const PermissionDeniedException('x'),
+          isA<DbasFileSystemException>(),
+        );
+        expect(
+          const OperationCancelledException(),
+          isA<DbasFileSystemException>(),
+        );
       });
 
-      testWidgets('MultiException and AtomicOperationException types', (tester) async {
+      testWidgets('MultiException and AtomicOperationException types', (
+        tester,
+      ) async {
         final multi = MultiException([('a.bin', Exception('fail'))]);
         expect(multi, isA<DbasFileSystemException>());
         expect(multi.errors.length, equals(1));
 
-        final atomic = AtomicOperationException('primary', secondaryError: 'rollback');
+        final atomic = AtomicOperationException(
+          'primary',
+          secondaryError: 'rollback',
+        );
         expect(atomic, isA<DbasFileSystemException>());
         expect(atomic.error, equals('primary'));
         expect(atomic.secondaryError, equals('rollback'));
@@ -828,15 +1266,23 @@ void main() {
         expect(e.path, equals('/some/path'));
       });
 
-      testWidgets('OperationCancelledException is a DbasFileSystemException with null path', (tester) async {
-        const e = OperationCancelledException();
-        expect(e, isA<DbasFileSystemException>());
-        expect(e.message, equals('Operation was cancelled'));
-        expect(e.path, isNull);
-      });
+      testWidgets(
+        'OperationCancelledException is a DbasFileSystemException with null path',
+        (tester) async {
+          const e = OperationCancelledException();
+          expect(e, isA<DbasFileSystemException>());
+          expect(e.message, equals('Operation was cancelled'));
+          expect(e.path, isNull);
+        },
+      );
 
-      testWidgets('DbasFileSystemException with and without path', (tester) async {
-        const withPath = DbasFileSystemException('test error', path: '/some/path');
+      testWidgets('DbasFileSystemException with and without path', (
+        tester,
+      ) async {
+        const withPath = DbasFileSystemException(
+          'test error',
+          path: '/some/path',
+        );
         expect(withPath.toString(), contains('/some/path'));
 
         const withoutPath = DbasFileSystemException('test error');
@@ -844,7 +1290,9 @@ void main() {
         expect(withoutPath.toString().contains('[path:'), isFalse);
       });
 
-      testWidgets('PermissionDeniedException toString and path', (tester) async {
+      testWidgets('PermissionDeniedException toString and path', (
+        tester,
+      ) async {
         const e = PermissionDeniedException('/protected/file.bin');
         expect(e, isA<DbasFileSystemException>());
         expect(e.path, equals('/protected/file.bin'));
@@ -855,23 +1303,44 @@ void main() {
     // ── FileSystemEntry model ───────────────────────────────────────────
 
     group('FileSystemEntry model', () {
-      testWidgets('FileSystemEntry equality, hashCode, and toString', (tester) async {
-        const a = FileSystemEntry(path: '/a/b', type: FileSystemEntityType.file);
-        const b = FileSystemEntry(path: '/a/b', type: FileSystemEntityType.file);
-        const c = FileSystemEntry(path: '/a/b', type: FileSystemEntityType.directory);
+      testWidgets('FileSystemEntry equality, hashCode, and toString', (
+        tester,
+      ) async {
+        const a = FileSystemEntry(
+          path: '/a/b',
+          type: FileSystemEntityType.file,
+        );
+        const b = FileSystemEntry(
+          path: '/a/b',
+          type: FileSystemEntityType.file,
+        );
+        const c = FileSystemEntry(
+          path: '/a/b',
+          type: FileSystemEntityType.directory,
+        );
 
         expect(a, equals(b));
         expect(a, isNot(equals(c)));
         expect(a.hashCode, equals(b.hashCode));
-        expect(a.toString(), equals('FileSystemEntry(path: /a/b, type: FileSystemEntityType.file)'));
+        expect(
+          a.toString(),
+          equals(
+            'FileSystemEntry(path: /a/b, type: FileSystemEntityType.file)',
+          ),
+        );
       });
     });
 
     // ── FileChange model ────────────────────────────────────────────────
 
     group('FileChange model', () {
-      testWidgets('FileChange.created, .deleted, .modified factories', (tester) async {
-        const entry = FileSystemEntry(path: 'a.txt', type: FileSystemEntityType.file);
+      testWidgets('FileChange.created, .deleted, .modified factories', (
+        tester,
+      ) async {
+        const entry = FileSystemEntry(
+          path: 'a.txt',
+          type: FileSystemEntityType.file,
+        );
         final created = FileChange.created(entry);
         final deleted = FileChange.deleted(entry);
         final modified = FileChange.modified(oldEntry: entry, newEntry: entry);
@@ -885,7 +1354,9 @@ void main() {
     // ── CancellationToken lifecycle ─────────────────────────────────────
 
     group('CancellationToken lifecycle', () {
-      testWidgets('addListener is called when cancel() is invoked', (tester) async {
+      testWidgets('addListener is called when cancel() is invoked', (
+        tester,
+      ) async {
         final token = CancellationToken();
         var called = false;
         token.addListener(() => called = true);
@@ -893,15 +1364,20 @@ void main() {
         expect(called, isTrue);
       });
 
-      testWidgets('addListener is called immediately when token is already cancelled', (tester) async {
-        final token = CancellationToken();
-        token.cancel();
-        var called = false;
-        token.addListener(() => called = true);
-        expect(called, isTrue);
-      });
+      testWidgets(
+        'addListener is called immediately when token is already cancelled',
+        (tester) async {
+          final token = CancellationToken();
+          token.cancel();
+          var called = false;
+          token.addListener(() => called = true);
+          expect(called, isTrue);
+        },
+      );
 
-      testWidgets('cancel() is idempotent — listeners called exactly once', (tester) async {
+      testWidgets('cancel() is idempotent — listeners called exactly once', (
+        tester,
+      ) async {
         final token = CancellationToken();
         var count = 0;
         token.addListener(() => count++);
@@ -910,7 +1386,9 @@ void main() {
         expect(count, equals(1));
       });
 
-      testWidgets('removeListener prevents listener from being called', (tester) async {
+      testWidgets('removeListener prevents listener from being called', (
+        tester,
+      ) async {
         final token = CancellationToken();
         var called = false;
         void listener() => called = true;
@@ -943,7 +1421,10 @@ void main() {
       });
 
       testWidgets('path with null byte throws ArgumentError', (tester) async {
-        expect(() => fs.writeFile('foo\x00bar', Uint8List(0)), throwsArgumentError);
+        expect(
+          () => fs.writeFile('foo\x00bar', Uint8List(0)),
+          throwsArgumentError,
+        );
       });
     });
 
@@ -954,13 +1435,12 @@ void main() {
         final gate = Completer<void>();
         var writeCompleted = false;
 
-        final f1 = fs.writeFileStream(
-          '$testRoot/serial_test.bin',
-          () async* {
-            await gate.future;
-            yield Uint8List.fromList([1, 2, 3]);
-          }(),
-        ).then((_) => writeCompleted = true);
+        final f1 = fs
+            .writeFileStream('$testRoot/serial_test.bin', () async* {
+              await gate.future;
+              yield Uint8List.fromList([1, 2, 3]);
+            }())
+            .then((_) => writeCompleted = true);
 
         final f2 = fs.readFile('$testRoot/serial_test.bin').then((bytes) {
           expect(writeCompleted, isTrue);
@@ -999,7 +1479,9 @@ void main() {
     // ── Persistent storage ──────────────────────────────────────────────
 
     group('Persistent storage', () {
-      testWidgets('isPersistentStorage returns a boolean on web', (tester) async {
+      testWidgets('isPersistentStorage returns a boolean on web', (
+        tester,
+      ) async {
         final value = fs.isPersistentStorage;
         expect(value, isA<bool>());
       });
@@ -1008,40 +1490,52 @@ void main() {
     // ── Path helpers ──────────────────────────────────────────────────────
 
     group('Path helpers', () {
-      testWidgets('getAppFilePath returns a path ending with the given file name', (tester) async {
-        final filePath = await fs.getAppFilePath('test_file.bin');
-        expect(filePath, endsWith('test_file.bin'));
-        expect(filePath.contains('\\'), isFalse, reason: 'Path should use forward slashes');
-      });
+      testWidgets(
+        'getAppFilePath returns a path ending with the given file name',
+        (tester) async {
+          final filePath = await fs.getAppFilePath('test_file.bin');
+          expect(filePath, endsWith('test_file.bin'));
+          expect(
+            filePath.contains('\\'),
+            isFalse,
+            reason: 'Path should use forward slashes',
+          );
+        },
+      );
     });
 
     // ── Singleton behavior ──────────────────────────────────────────────
 
     group('Singleton behavior', () {
-      testWidgets('getInstance returns same instance on subsequent calls', (tester) async {
+      testWidgets('getInstance returns same instance on subsequent calls', (
+        tester,
+      ) async {
         final fs1 = await DbasFileSystem.getInstance();
         final fs2 = await DbasFileSystem.getInstance();
         expect(identical(fs1, fs2), isTrue);
       });
 
-      testWidgets('concurrent getInstance calls during initialization return same instance', (tester) async {
-        await fs.dispose();
-        try {
-          final results = await Future.wait([
-            DbasFileSystem.getInstance(),
-            DbasFileSystem.getInstance(),
-            DbasFileSystem.getInstance(),
-          ]);
+      testWidgets(
+        'concurrent getInstance calls during initialization return same instance',
+        (tester) async {
+          await fs.dispose();
+          try {
+            final results = await Future.wait([
+              DbasFileSystem.getInstance(),
+              DbasFileSystem.getInstance(),
+              DbasFileSystem.getInstance(),
+            ]);
 
-          expect(identical(results[0], results[1]), isTrue);
-          expect(identical(results[1], results[2]), isTrue);
+            expect(identical(results[0], results[1]), isTrue);
+            expect(identical(results[1], results[2]), isTrue);
 
-          fs = results[0];
-        } catch (_) {
-          fs = await DbasFileSystem.getInstance();
-          rethrow;
-        }
-      });
+            fs = results[0];
+          } catch (_) {
+            fs = await DbasFileSystem.getInstance();
+            rethrow;
+          }
+        },
+      );
     });
 
     // ── Disposal lifecycle (LAST — these destroy and reinitialize) ──────
@@ -1051,7 +1545,9 @@ void main() {
         expect(fs.isDisposed, isFalse);
       });
 
-      testWidgets('isDisposed is true immediately after dispose is called', (tester) async {
+      testWidgets('isDisposed is true immediately after dispose is called', (
+        tester,
+      ) async {
         final old = await DbasFileSystem.getInstance();
         try {
           final disposeFuture = old.dispose();
@@ -1084,7 +1580,9 @@ void main() {
         }
       });
 
-      testWidgets('getInstance after dispose returns new instance', (tester) async {
+      testWidgets('getInstance after dispose returns new instance', (
+        tester,
+      ) async {
         final fs1 = await DbasFileSystem.getInstance();
         try {
           await fs1.dispose();
@@ -1097,15 +1595,23 @@ void main() {
         }
       });
 
-      testWidgets('isDisposed check on multiple public methods', (tester) async {
+      testWidgets('isDisposed check on multiple public methods', (
+        tester,
+      ) async {
         final old = await DbasFileSystem.getInstance();
         try {
           await old.dispose();
           expect(() => old.readFile('any.bin'), throwsA(isA<StateError>()));
           expect(() => old.fileExists('any.bin'), throwsA(isA<StateError>()));
           expect(() => old.isPersistentStorage, throwsA(isA<StateError>()));
-          expect(() => old.getAppFilePath('any.bin'), throwsA(isA<StateError>()));
-          expect(() => old.appendFile('any.bin', Uint8List(0)), throwsA(isA<StateError>()));
+          expect(
+            () => old.getAppFilePath('any.bin'),
+            throwsA(isA<StateError>()),
+          );
+          expect(
+            () => old.appendFile('any.bin', Uint8List(0)),
+            throwsA(isA<StateError>()),
+          );
           expect(() => old.listDirectory('any'), throwsA(isA<StateError>()));
           expect(() => old.copyDirectory('a', 'b'), throwsA(isA<StateError>()));
           expect(() => old.moveDirectory('a', 'b'), throwsA(isA<StateError>()));
@@ -1114,41 +1620,53 @@ void main() {
         }
       });
 
-      testWidgets('getInstance immediately after dispose returns fresh instance', (tester) async {
-        try {
-          final old = await DbasFileSystem.getInstance();
-          final disposeFuture = old.dispose();
-          final newFs = await DbasFileSystem.getInstance();
-          await disposeFuture;
+      testWidgets(
+        'getInstance immediately after dispose returns fresh instance',
+        (tester) async {
+          try {
+            final old = await DbasFileSystem.getInstance();
+            final disposeFuture = old.dispose();
+            final newFs = await DbasFileSystem.getInstance();
+            await disposeFuture;
 
-          expect(identical(old, newFs), isFalse);
+            expect(identical(old, newFs), isFalse);
 
-          await newFs.writeFile('$testRoot/post_dispose_race.bin', Uint8List.fromList([42]));
-          expect(await newFs.readFile('$testRoot/post_dispose_race.bin'), equals(Uint8List.fromList([42])));
+            await newFs.writeFile(
+              '$testRoot/post_dispose_race.bin',
+              Uint8List.fromList([42]),
+            );
+            expect(
+              await newFs.readFile('$testRoot/post_dispose_race.bin'),
+              equals(Uint8List.fromList([42])),
+            );
 
-          fs = newFs;
-        } catch (_) {
-          fs = await DbasFileSystem.getInstance();
-          rethrow;
-        }
-      });
+            fs = newFs;
+          } catch (_) {
+            fs = await DbasFileSystem.getInstance();
+            rethrow;
+          }
+        },
+      );
 
-      testWidgets('dispose during init does not corrupt subsequent getInstance', (tester) async {
-        await fs.dispose();
-        try {
-          final initFuture = DbasFileSystem.getInstance();
-          final first = await initFuture;
-          await first.dispose();
+      testWidgets(
+        'dispose during init does not corrupt subsequent getInstance',
+        (tester) async {
+          await fs.dispose();
+          try {
+            final initFuture = DbasFileSystem.getInstance();
+            final first = await initFuture;
+            await first.dispose();
 
-          final second = await DbasFileSystem.getInstance();
-          expect(identical(first, second), isFalse);
+            final second = await DbasFileSystem.getInstance();
+            expect(identical(first, second), isFalse);
 
-          fs = second;
-        } catch (_) {
-          fs = await DbasFileSystem.getInstance();
-          rethrow;
-        }
-      });
+            fs = second;
+          } catch (_) {
+            fs = await DbasFileSystem.getInstance();
+            rethrow;
+          }
+        },
+      );
     });
   });
 }
