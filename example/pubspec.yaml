@@ -11,8 +11,8 @@ dependencies:
     sdk: flutter
   dbas_filesystem:
     path: ../
-  cupertino_icons: ^1.0.9
-  file_picker: ^11.0.2
+  cupertino_icons: ^2.0.0
+  file_picker: ^13.6.3
 
 dev_dependencies:
   integration_test:

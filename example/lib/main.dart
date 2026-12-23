@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:dbas_filesystem/dbas_filesystem.dart';
 import 'package:file_picker/file_picker.dart';
-import 'upload_download_io.dart'
-  if (dart.library.js_interop) 'upload_download_web.dart';
+import 'upload_download.dart';
 
 void main() {
   runApp(const MyApp());
@@ -241,21 +240,18 @@ class _FileSystemDemoState extends State<FileSystemDemo> {
   }
 
   Future<void> _uploadFiles() async {
-    final result = await FilePicker.pickFiles(allowMultiple: true, withData: kIsWeb);
-    if (result == null || result.files.isEmpty) return;
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty) return;
 
-    int uploaded = 0;
-    for (final file in result.files) {
-      final destPath = await _fs!.getAppFilePath(file.name);
-      final success = await uploadFile(file, destPath, _fs!);
-      if (success) uploaded++;
+    for (final file in files) {
+      await uploadFile(file, await _fs!.getAppFilePath(file.name), _fs!);
     }
 
     if (!mounted) return;
     await _refreshFiles();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Uploaded $uploaded file(s)')),
+      SnackBar(content: Text('Uploaded ${files.length} file(s)')),
     );
   }
 

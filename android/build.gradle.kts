@@ -7,14 +7,14 @@ group = "com.example.$pubspecName"
 version = pubspecVersion
 
 buildscript {
-    val kotlinVersion = "2.2.20"
+    val kotlinVersion = "2.4.0"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.11.1")
+        classpath("com.android.tools.build:gradle:9.1.0")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
     }
 }
@@ -28,7 +28,17 @@ allprojects {
 
 plugins {
     id("com.android.library")
-    id("kotlin-android")
+}
+
+// AGP 9 compiles Kotlin itself ("built-in Kotlin") and rejects the Kotlin
+// Gradle Plugin; AGP 8, or an app that opts out with
+// `android.builtInKotlin=false`, still needs it applied.
+val agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.substringBefore('.').toInt()
+val builtInKotlin =
+    agpMajor >= 9 &&
+        providers.gradleProperty("android.builtInKotlin").getOrElse("true").toBoolean()
+if (!builtInKotlin) {
+    pluginManager.apply("kotlin-android")
 }
 
 android {
@@ -41,10 +51,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     sourceSets {
         getByName("main") {
             java.srcDirs("src/main/kotlin")
@@ -55,7 +61,7 @@ android {
     }
 
     defaultConfig {
-        minSdk = 35
+        minSdk = 24
     }
 
     testOptions {
@@ -75,7 +81,13 @@ android {
     }
 }
 
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test")
-    testImplementation("org.mockito:mockito-core:5.0.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
 }

@@ -48,7 +48,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  dbas_filesystem: ^3.1.4
+  dbas_filesystem: ^3.4.0
 ```
 
 Or install with the Dart CLI:
@@ -553,7 +553,7 @@ Workers automatically restart on crash with exponential backoff (first 3 retries
 
 | Platform | Minimum Version |
 |----------|----------------|
-| Android  | API 35         |
+| Android  | API 24 (7.0)   |
 | iOS      | 16.0           |
 | macOS    | 13.0 (Ventura) |
 | Linux    | x86_64         |

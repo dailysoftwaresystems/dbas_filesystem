@@ -1,3 +1,10 @@
+## 3.4.0
+
+### Improvements
+
+* **Android 7.0 (API 24) and up**: the documented minimum was API 35 (Android 15). The library runs on Android as plain Dart over `path_provider`, and its integration tests now pass on API 24. No Dart API change.
+* **Android build updated**: AGP 9.1, Kotlin 2.4 and Gradle 9.3.1; AGP 8 keeps working.
+
 ## 3.3.0
 
 ### New features
